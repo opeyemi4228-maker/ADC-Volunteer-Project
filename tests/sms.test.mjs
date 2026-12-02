@@ -120,3 +120,31 @@ test('Twilio Verify: definite refusals are not retried and get a clear message',
   const unknown = await sms.twilioVerifyStart('+2348031234567', 'en', { env: twilioEnv, fetchImpl: fake([[400, { code: 99999, message: '?' }]]) }).catch((e) => e);
   assert.equal(sms.otpRefusal(unknown), null);
 });
+
+const kudiEnv = { SMS_PROVIDER: 'kudisms', KUDISMS_API_KEY: 'k', KUDISMS_SENDER_ID: 'ADC', KUDISMS_APPNAME_CODE: '11', KUDISMS_TEMPLATE_CODE: '22' };
+
+test('KudiSMS sends codes through /otp and other texts through /corporate', async () => {
+  const seen = [];
+  const f = fake([[200, { status: 'success', error_code: '000', data: '2348031234567|ID1' }], [200, { status: 'success', error_code: '000', data: ['2348031234567|ID2'] }]], seen);
+  assert.deepEqual(await sms.sendSms('+2348031234567', 'Your code is 482913', { env: kudiEnv, fetchImpl: f, code: '482913' }), { provider: 'kudisms', messageId: 'ID1' });
+  assert.equal(seen[0].url, 'https://my.kudisms.net/api/otp');
+  assert.ok(seen[0].body instanceof FormData, 'KudiSMS ignores urlencoded bodies');
+  assert.deepEqual(Object.fromEntries(seen[0].body), { token: 'k', senderID: 'ADC', recipients: '2348031234567', otp: '482913', appnamecode: '11', templatecode: '22' });
+  assert.deepEqual(await sms.sendSms('+2348031234567', 'hello', { env: kudiEnv, fetchImpl: f }), { provider: 'kudisms', messageId: 'ID2' });
+  assert.equal(seen[1].url, 'https://my.kudisms.net/api/corporate');
+  assert.ok(seen[1].body instanceof FormData, 'KudiSMS ignores urlencoded bodies');
+  assert.deepEqual(Object.fromEntries(seen[1].body), { token: 'k', senderID: 'ADC', recipients: '2348031234567', message: 'hello' });
+});
+
+test('KudiSMS: an error in a 200 reply is a failure, and the next gateway is tried', async () => {
+  const refused = [200, { status: 'error', error_code: '188', msg: 'The sender ID is unapproved' }];
+  await assert.rejects(sms.sendSms('+2348031234567', 'x', { env: kudiEnv, fetchImpl: fake([refused]), code: '1' }), /188.*unapproved/);
+  const env = { ...kudiEnv, SMS_PROVIDER: 'kudisms,termii', TERMII_API_KEY: 't', TERMII_SENDER_ID: 'ADC' };
+  assert.equal((await sms.sendSms('+2348031234567', 'x', { env, fetchImpl: fake([refused, [200, { message_id: 'T' }]]) })).provider, 'termii');
+});
+
+test('KudiSMS: codes need the approved app name and template', async () => {
+  const env = { ...kudiEnv, KUDISMS_TEMPLATE_CODE: '' };
+  await assert.rejects(sms.sendSms('+2348031234567', 'x', { env, fetchImpl: () => assert.fail('must not call KudiSMS'), code: '1' }), /KUDISMS_TEMPLATE_CODE/);
+  assert.match(config.productionConfig(env).errors.join(' '), /KUDISMS_TEMPLATE_CODE/);
+});

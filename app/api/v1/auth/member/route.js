@@ -65,11 +65,8 @@ export async function POST(request) {
   }
 
   if (!input.code) {
-    // For now, while texts can't be sent, the code is shown on screen instead
-    // (recorded in the audit log). Once a real SMS sender works, it is texted.
-    const sent = await requestOtp(phone, "member_signin", await getLang(), { screenFallback: true });
+    const sent = await requestOtp(phone, "member_signin", await getLang());
     if (!sent.ok) return fail(sent.status ?? 429, sent.error, { retryAfter: sent.retryAfter });
-    if (sent.onScreen) await audit(null, "signin_code_on_screen", "user", member.user?.id ?? null, { login: "member_phone" }, ip);
     return ok({ codeSent: true, display: formatPhone(phone), masked: `…${phone.slice(-4)}`, retryAfter: sent.retryAfter, devCode: sent.devCode });
   }
 

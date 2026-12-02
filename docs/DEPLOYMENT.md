@@ -26,6 +26,7 @@ preview environments on separate Neon branches and separate R2 buckets.
 | `OTP_PROVIDER` | `twilio_verify` (recommended) or `sms` |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | Twilio Verify, when `OTP_PROVIDER=twilio_verify` |
 | `SMS_PROVIDER` | Other texts and the code fallback, tried in order: e.g. `africastalking,termii`. `console` shows codes on screen |
+| `KUDISMS_API_KEY`, `KUDISMS_SENDER_ID`, `KUDISMS_APPNAME_CODE`, `KUDISMS_TEMPLATE_CODE` | KudiSMS, when listed in `SMS_PROVIDER`. Use with `OTP_PROVIDER=sms` to send codes through it |
 | `AT_USERNAME`, `AT_API_KEY`, `AT_SENDER_ID` | Africa's Talking, when listed in `SMS_PROVIDER` |
 
 Do not put `DATABASE_URL` (owner credentials), demo seeding, or production secrets
@@ -51,7 +52,7 @@ Recommended: **Twilio Verify** for codes, with a Nigerian gateway as backup.
    has to be approved, and it checks the code itself.
 3. For every other text (approval notices etc.) and as the automatic fallback
    when Twilio Verify is unreachable, set `SMS_PROVIDER` to one or more
-   gateways: `africastalking`, `twilio`, `termii`. Each sender ID must be
+   gateways: `kudisms`, `africastalking`, `twilio`, `termii`. Each sender ID must be
    registered on the Nigerian **transactional** route, or DND numbers drop it.
 4. Run `npm run check:production`, then request a code on MTN, Airtel, Glo
    and 9mobile numbers (one of them on DND) before launch.
