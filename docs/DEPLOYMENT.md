@@ -26,7 +26,7 @@ preview environments on separate Neon branches and separate R2 buckets.
 | `OTP_PROVIDER` | `twilio_verify` (recommended) or `sms` |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | Twilio Verify, when `OTP_PROVIDER=twilio_verify` |
 | `SMS_PROVIDER` | Other texts and the code fallback, tried in order: e.g. `africastalking,termii`. `console` shows codes on screen |
-| `KUDISMS_API_KEY`, `KUDISMS_SENDER_ID`, `KUDISMS_APPNAME_CODE`, `KUDISMS_TEMPLATE_CODE` | KudiSMS, when listed in `SMS_PROVIDER`. Use with `OTP_PROVIDER=sms` to send codes through it |
+| `KUDISMS_API_KEY`, `KUDISMS_SENDER_ID`, `KUDISMS_APPNAME_CODE`, `KUDISMS_TEMPLATE_CODE` | KudiSMS, when listed in `SMS_PROVIDER`. Use with `OTP_PROVIDER=sms` to send codes through it. The app name and template codes are the numbers the KudiSMS dashboard shows once each is approved. Check with `npm run sms:check`; send a real test code with `npm run sms:check -- --send 080…` |
 | `AT_USERNAME`, `AT_API_KEY`, `AT_SENDER_ID` | Africa's Talking, when listed in `SMS_PROVIDER` |
 
 Do not put `DATABASE_URL` (owner credentials), demo seeding, or production secrets

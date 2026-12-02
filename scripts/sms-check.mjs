@@ -1,6 +1,11 @@
 /**
- * SMS health check and live test for Twilio Verify.
+ * SMS health check and live test, for whichever sender is switched on.
  *
+ * KudiSMS (OTP_PROVIDER=sms, SMS_PROVIDER=kudisms):
+ *   npm run sms:check                         settings, API key and wallet balance
+ *   npm run sms:check -- --send 08031234567   send a real code (costs one text)
+ *
+ * Twilio Verify (OTP_PROVIDER=twilio_verify):
  *   npm run sms:check                         account, balance, service, recent deliveries
  *   npm run sms:check -- --send 08031234567   send a real code to that phone
  *   npm run sms:check -- --check VE… 123456   check the code that arrived
@@ -8,12 +13,18 @@
  * Reads the production settings (.env.production). Phone numbers are shown
  * with only their last four digits.
  */
-import { twilioVerifyStart, twilioVerifyCheck, otpProvider, otpRefusal } from '../lib/sms.js';
+import { twilioVerifyStart, twilioVerifyCheck, otpProvider, otpRefusal, smsProviders, sendSms } from '../lib/sms.js';
+import { otpCode } from '../lib/crypto.js';
 import { normalizePhone } from '../lib/validate.js';
 
 const env = process.env;
 const args = process.argv.slice(2);
 const mask = (p) => (p ? `…${String(p).slice(-4)}` : '?');
+
+if (otpProvider() !== 'twilio_verify') {
+  await kudismsCheck();
+  process.exit(process.exitCode ?? 0);
+}
 const auth = `Basic ${Buffer.from(`${env.TWILIO_API_KEY_SID || env.TWILIO_ACCOUNT_SID}:${env.TWILIO_API_KEY_SECRET || env.TWILIO_AUTH_TOKEN}`).toString('base64')}`;
 const get = async (url) => {
   const res = await fetch(url, { headers: { Authorization: auth }, signal: AbortSignal.timeout(15_000) });
@@ -84,4 +95,40 @@ if (args[0] === '--send') {
       rate >= 0.6 ? ok(pct) : warn(`${pct}. Under 60% can mean texts aren't arriving: check Monitor → Logs → Errors in Twilio.`);
     }
   } catch (error) { warn(`Can't read recent attempts: ${error.message}`); }
+}
+
+/** KudiSMS: settings, key and balance; --send texts one real code. */
+async function kudismsCheck() {
+  const say = { ok: (m) => console.log(`  ✔ ${m}`), warn: (m) => { console.log(`  ⚠ ${m}`); process.exitCode = process.exitCode || 2; }, bad: (m) => { console.log(`  ✖ ${m}`); process.exitCode = 1; } };
+  const providers = smsProviders();
+  if (args[0] === '--send') {
+    const phone = normalizePhone(args[1]);
+    if (!phone) { console.error('Give a Nigerian mobile number, e.g. --send 08031234567'); process.exit(1); }
+    const code = otpCode();
+    try {
+      const r = await sendSms(phone, `Your ADC code is ${code}.`, { code });
+      if (r.provider === 'console') { console.error('Not sent: SMS_PROVIDER is console, so nothing leaves the site.'); process.exit(1); }
+      console.log(`Code ${code} sent to ${mask(phone)} by ${r.provider} (message ${r.messageId}). Check that this exact code arrives.`);
+    } catch (error) { console.error(`Not sent: ${error.message.replaceAll(env.KUDISMS_API_KEY || '\0', '<key>')}`); process.exit(1); }
+    return;
+  }
+  console.log('Settings');
+  providers[0] === 'kudisms' ? say.ok(`SMS_PROVIDER=${providers.join(',')}`) : say.bad(`SMS_PROVIDER is "${providers.join(',')}"; set it to kudisms.`);
+  for (const k of ['KUDISMS_API_KEY', 'KUDISMS_SENDER_ID', 'KUDISMS_APPNAME_CODE', 'KUDISMS_TEMPLATE_CODE']) {
+    if (!env[k]) say.bad(`${k} is missing.`);
+    else if (k !== 'KUDISMS_API_KEY' && k !== 'KUDISMS_SENDER_ID' && !/^\d+$/.test(env[k])) say.bad(`${k} should be the number from the KudiSMS dashboard, not "${env[k]}".`);
+    else say.ok(k === 'KUDISMS_API_KEY' ? `${k} is set` : `${k}=${env[k]}`);
+  }
+  console.log('\nKudiSMS account');
+  try {
+    const form = new FormData();
+    form.append('token', env.KUDISMS_API_KEY ?? '');
+    const res = await fetch('https://my.kudisms.net/api/balance', { method: 'POST', body: form, signal: AbortSignal.timeout(15_000) });
+    const data = await res.json().catch(() => ({}));
+    if (data.error_code !== '000') return say.bad(`KudiSMS refused the API key (${data.error_code ?? res.status}): ${data.msg ?? 'no reason given'}`);
+    const naira = Number(String(data.msg).replaceAll(',', ''));
+    say.ok('API key accepted');
+    naira >= 1000 ? say.ok(`Balance ₦${data.msg}`) : say.warn(`Balance is low: ₦${data.msg}. Each text costs about ₦6; top up soon.`);
+  } catch (error) { say.bad(`Can't reach KudiSMS: ${error.message}`); }
+  console.log('\nTo send a real test code: npm run sms:check -- --send 080…');
 }
