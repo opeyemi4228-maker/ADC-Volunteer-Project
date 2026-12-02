@@ -57,7 +57,10 @@ export async function POST(request) {
   const { open } = await import("@/lib/crypto");
   const userPhone = open(user.phone_enc);
   await startUserSession(user.id, { mfa: false });
-  const sent = await requestOtp(userPhone, "signin");
+  // A Super Admin is never locked out by a texting problem: if the code can't
+  // be sent, it is shown on screen (after the right password), and recorded.
+  const sent = await requestOtp(userPhone, "signin", "en", { screenFallback: roles.includes("super_admin") });
   if (!sent.ok) return fail(sent.status ?? 429, sent.error);
+  if (sent.onScreen) await audit({ id: user.id, name: user.name }, "signin_code_on_screen", "user", user.id, null, ip);
   return ok({ codeSent: true, masked: `…${userPhone.slice(-4)}`, devCode: sent.devCode });
 }
