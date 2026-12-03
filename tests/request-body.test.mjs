@@ -37,3 +37,17 @@ test('browser writes require the configured origin, while signed webhook paths a
   assert.equal(unsafeOrigin(request('null'), 'https://app.example.com'), true);
   assert.equal(unsafeOrigin(request('https://provider.example.com', '/api/v1/whatsapp/webhook'), 'https://app.example.com'), false);
 });
+
+test('the site works at its address with or without www, and other sites are still refused', async () => {
+  const { unsafeOrigin } = await import('../lib/request-origin.js');
+  const post = (url, headers) => new Request(url, { method: 'POST', headers });
+  const site = 'https://www.adcvolunteer.org';
+  // Visitor on adcvolunteer.org (no www): the page posts to its own address.
+  assert.equal(unsafeOrigin(post('https://adcvolunteer.org/api/v1/media/uploads', { origin: 'https://adcvolunteer.org' }), site), false);
+  assert.equal(unsafeOrigin(post('https://www.adcvolunteer.org/api/v1/media/uploads', { origin: 'https://adcvolunteer.org' }), site), false);
+  assert.equal(unsafeOrigin(post('https://adcvolunteer.org/api/v1/media/uploads', { origin: 'https://adcvolunteer.org', 'sec-fetch-site': 'same-origin' }), site), false);
+  // Another website is refused however it dresses the request up.
+  assert.equal(unsafeOrigin(post('https://www.adcvolunteer.org/api/v1/media/uploads', { origin: 'https://evil.example.com' }), site), true);
+  assert.equal(unsafeOrigin(post('https://www.adcvolunteer.org/api/v1/media/uploads', { origin: 'https://adcvolunteer.org.evil.com' }), site), true);
+  assert.equal(unsafeOrigin(post('https://www.adcvolunteer.org/api/v1/media/uploads', { origin: 'https://www.adcvolunteer.org', 'sec-fetch-site': 'cross-site' }), site), true);
+});
