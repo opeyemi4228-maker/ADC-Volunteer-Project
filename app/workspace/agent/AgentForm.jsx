@@ -7,7 +7,7 @@ import { CloudUpload, Loader2, WifiOff, CheckCircle2, AlertTriangle } from "luci
 import { useForm, TextField, SelectField, ChoiceChips } from "@/components/forms/controls";
 import LocationPicker from "@/components/forms/LocationPicker";
 import { GENDERS, PVC_STATUS, VOLUNTEER_ROLES, LANGUAGES, AVAILABILITY, CONTACT_CHANNELS, MAX_ROLES } from "@/lib/options";
-import { normalizePhone, isValidName, ageOn, isValidIsoDate } from "@/lib/validate";
+import { normalizePhone, isValidName, ageProblem } from "@/lib/validate";
 
 const QUEUE = "adc_agent_queue";
 const DONE = "adc_agent_results";
@@ -23,8 +23,8 @@ function check(d) {
   if (!isValidName(d.about.first_name)) e["about.first_name"] = "Enter a first name.";
   if (!isValidName(d.about.surname)) e["about.surname"] = "Enter a surname.";
   if (!d.about.gender) e["about.gender"] = "Choose an option.";
-  if (!isValidIsoDate(d.about.dob ?? "")) e["about.dob"] = "Enter the date of birth.";
-  else if (ageOn(d.about.dob) < 18) e["about.dob"] = "They must be 18 or older.";
+  const ageIssue = ageProblem(d.about.age);
+  if (ageIssue) e["about.age"] = ageIssue.replace("You must", "They must").replace("your age", "their age").replace("Check your", "Check their");
   if (!d.vote.ward) e["vote.state"] = "Choose state, LGA and ward.";
   if (!d.vote.pvc) e["vote.pvc"] = "Ask about their PVC.";
   if (!d.help.roles?.length) e["help.roles"] = "Choose at least one role.";
@@ -84,7 +84,7 @@ export default function AgentForm({ defaultArea, today }) {
     const res = await fetch("/api/v1/sync/confirm-phone", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone: form.get("phone") }) }).catch(() => null);
     if (!res) return setCodeMsg("No network. You can still save; the coordinator will confirm the number by phone.");
     const j = await res.json();
-    setCodeMsg(res.ok ? j.devCode ? `Text messages are not switched on yet. Their code is ${j.devCode}.` : "Code sent. Ask them to read it out." : j.error);
+    setCodeMsg(res.ok ? "Code sent. Ask them to read it out." : j.error);
   }
 
   function save(e) {
@@ -144,7 +144,7 @@ export default function AgentForm({ defaultArea, today }) {
             <TextField form={form} path="about.surname" label="Surname" autoComplete="off" />
           </div>
           <ChoiceChips form={form} path="about.gender" label="Gender" options={GENDERS} />
-          <TextField form={form} path="about.dob" label="Date of birth" type="date" max={new Date().toISOString().slice(0, 10)} />
+          <TextField form={form} path="about.age" label="Age" inputMode="numeric" maxLength={3} placeholder="e.g. 25" />
         </section>
 
         <section className="card space-y-4 p-5">

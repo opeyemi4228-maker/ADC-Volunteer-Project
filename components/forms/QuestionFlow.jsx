@@ -258,12 +258,13 @@ function Item({ item, ctx, error, first }) {
             id={id}
             className="input !min-h-13 !rounded-xl !text-[17px]"
             type={item.kind === "tel" ? "tel" : item.kind === "email" ? "email" : item.kind === "password" ? "password" : "text"}
-            inputMode={item.kind === "tel" ? "tel" : item.kind === "email" ? "email" : undefined}
+            inputMode={item.kind === "tel" ? "tel" : item.kind === "email" ? "email" : item.kind === "number" ? "numeric" : undefined}
+            pattern={item.kind === "number" ? "[0-9]*" : undefined}
             autoComplete={item.autoComplete}
             placeholder={item.placeholder}
             maxLength={item.maxLength ?? 120}
             value={value ?? ""}
-            onChange={(e) => set(item.path, e.target.value, item)}
+            onChange={(e) => set(item.path, item.kind === "number" ? e.target.value.replace(/\D/g, "") : e.target.value, item)}
             aria-invalid={error ? "true" : undefined}
             {...aria}
           />

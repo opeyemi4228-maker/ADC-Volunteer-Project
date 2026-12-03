@@ -68,9 +68,25 @@ export default async function HomePage() {
               <h1 className="mt-5 text-[clamp(2rem,9.6vw,2.5rem)] font-bold leading-[1.06] tracking-[-0.035em] text-balance sm:mt-6 sm:text-[3.5rem] lg:text-[3.4rem] xl:text-[4.1rem]">
                 {t("Nigeria is organising, ward by ward.")}
               </h1>
-              <p className="mt-4 max-w-[34rem] text-pretty text-[16px] leading-[1.6] text-white/75 sm:mt-6 sm:text-[18px] sm:leading-[1.65] lg:mt-5 lg:text-[17px] xl:mt-6 xl:text-[18px]">
-                {t("Join as a volunteer and you'll be linked to your ward and polling unit, so the coordinators nearest you can reach you.")}
-              </p>
+              {/* The three steps, spelt out where everyone looks first. */}
+              <ol aria-label={t("How it works")} className="mt-5 grid max-w-[34rem] gap-2.5 sm:mt-7 lg:mt-6">
+                {[
+                  { icon: UsersRound, title: t("Join as a volunteer"), text: t("Register in about 3 minutes, linked to your ward and polling unit.") },
+                  { icon: Landmark, title: t("Submit your account details"), text: t("Give the bank account in your own name when you register, or add it later from your dashboard.") },
+                  { icon: Award, title: t("Be certified"), text: t("Once verified, download your certificate and ID card with your photo.") },
+                ].map((s, i) => (
+                  <li key={s.title} className="flex items-start gap-3.5 rounded-2xl border border-white/12 bg-white/[0.05] p-3 sm:p-3.5">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-500 text-[17px] font-bold text-ink" aria-hidden>{i + 1}</span>
+                    <span className="min-w-0">
+                      <span className="flex items-start gap-2 text-[16px] font-bold leading-snug text-white sm:text-[17px]">
+                        <s.icon aria-hidden className="mt-[3px] size-[18px] shrink-0 text-brand-300" strokeWidth={2.2} />
+                        <span><span className="sr-only">{t("Step {n}:", { n: i + 1 })} </span>{s.title}</span>
+                      </span>
+                      <span className="mt-0.5 block text-pretty text-[14px] leading-[1.5] text-white/70 sm:text-[15px]">{s.text}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
               <div className="mt-7 flex flex-col items-stretch gap-3 sm:mt-9 lg:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-7 sm:gap-y-4">
                 <Link href="/volunteer" className="btn btn-lg w-full justify-center bg-accent-500 text-ink hover:bg-[#ff8a3d] sm:w-auto">
                   {t("Join as a volunteer")}

@@ -7,7 +7,7 @@ import { CheckCircle2 } from "lucide-react";
 import { Card } from "@/components/ui";
 import { useT } from "@/lib/i18n/client";
 import { GENDERS, PVC_STATUS, VOLUNTEER_ROLES, LANGUAGES, AVAILABILITY, CONTACT_CHANNELS, MAX_ROLES } from "@/lib/options";
-import { normalizePhone, isValidName, ageOn, isValidIsoDate } from "@/lib/validate";
+import { normalizePhone, isValidName, ageProblem } from "@/lib/validate";
 import QuestionFlow from "@/components/forms/QuestionFlow";
 import BankAccounts from "@/components/forms/BankAccounts";
 import PhotoUpload from "@/components/forms/PhotoUpload";
@@ -44,8 +44,8 @@ function buildScreens(photo) {
     { id: "more", title: (d, t) => t("Thanks, {name}. A little more about you", { name: d.about?.first_name?.trim() || "" }),
       items: [
         { path: "about.gender", kind: "choice", label: "Gender", options: GENDERS },
-        { path: "about.dob", kind: "date", label: "Date of birth", hint: "You must be 18 or older.", minAge: 18, years: 90,
-          validate: (v) => (!isValidIsoDate(v ?? "") ? "Choose your day, month and year of birth." : ageOn(v) < 18 ? "You must be 18 or older to register as a volunteer." : null) },
+        { path: "about.age", kind: "number", label: "Age", hint: "Your age in years. You must be 18 or older.", placeholder: "e.g. 25", maxLength: 3,
+          validate: (v) => ageProblem(v) },
         { path: "help.languages", kind: "multi", label: "Languages you speak", options: LANGUAGES, validate: (v) => (!v?.length ? "Choose at least one language." : null) },
       ] },
     { id: "photo", title: "Add your photo",

@@ -38,9 +38,23 @@ test("locations must be a real INEC combination (§11)", () => {
   assert.match(geo.checkLocation({ state: "FCT", lga: "FCT-002", ward: "FCT-002-01", pu }), /polling unit/);
 });
 
+test("an age is stored as its birth year, and reads back as that age", async () => {
+  const made = await reg.createVolunteer(volunteer({ about: { first_name: "Tunde", surname: "Bakare", gender: "male", age: "34" } }), { phone: "+2348091110077" });
+  const row = await db.one("SELECT date_of_birth FROM volunteers WHERE id = :id", { id: made.id });
+  assert.equal(String(row.date_of_birth).slice(0, 10), `${new Date().getFullYear() - 34}-01-01`);
+  const { ageOn } = await import("../lib/validate.js");
+  assert.equal(ageOn(String(row.date_of_birth).slice(0, 10)), 34);
+});
+
 test("under-18s are blocked and every step validates (§6, §11)", async () => {
   const young = volunteer({ about: { first_name: "Ada", surname: "Eze", gender: "female", dob: `${new Date().getFullYear() - 16}-01-01` } });
-  assert.match((await reg.validateVolunteer(young))["about.dob"], /18 or older/);
+  assert.match((await reg.validateVolunteer(young))["about.age"], /18 or older/);
+  // Age is what the forms ask for now.
+  const byAge = (age) => volunteer({ about: { first_name: "Ada", surname: "Eze", gender: "female", age } });
+  assert.match((await reg.validateVolunteer(byAge("17")))["about.age"], /18 or older/);
+  assert.match((await reg.validateVolunteer(byAge("abc")))["about.age"], /age in years/);
+  assert.match((await reg.validateVolunteer(byAge("150")))["about.age"], /Check your age/);
+  assert.equal((await reg.validateVolunteer(byAge("18"), { channel: "ussd" }))["about.age"], undefined);
   assert.deepEqual(await reg.validateVolunteer(volunteer(), { channel: "ussd" }), {});
   // The website asks for the phone in step 1 (no code any more).
   assert.match((await reg.validateVolunteer(volunteer()))["about.phone"], /Nigerian mobile number/);

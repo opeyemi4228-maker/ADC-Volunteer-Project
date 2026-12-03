@@ -80,7 +80,7 @@ export default async function VolunteerProfile({ params }) {
             <DefList
               items={[
                 ["Gender", labelOf(GENDERS, v.gender)],
-                ["Age", `${ageOn(v.date_of_birth)} (born ${dateLabel(v.date_of_birth)})`],
+                ["Age", `${ageOn(v.date_of_birth)}`],
                 ["Occupation", v.occupation],
                 ["Phone", v.phoneE164 ? <a key="p" href={`tel:${v.phoneE164}`} className="inline-flex items-center gap-1 font-semibold text-brand-700"><Phone aria-hidden className="size-4" />{v.phone}</a> : v.phone],
                 ["Phone confirmed", v.phone_verified_at ? `Yes, ${dateLabel(v.phone_verified_at)}` : "No. Confirm by calling before verifying."],
