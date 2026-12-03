@@ -71,6 +71,10 @@ test("a volunteer can only open tasks that reach them", async () => {
 test("progress reports roll up per volunteer and into the dashboard summary", async () => {
   const t = (await portal.tasksFor(people.kubwaAgent)).find((x) => x.title === "Kubwa door-to-door");
   await db.run("INSERT INTO task_reports (id, task_id, achieved_value, reporter_name, volunteer_id) VALUES ('r1', :t, 40, 'Ada Test', :v)", { t: t.id, v: people.kubwaAgent.id });
+  // Totals are shared for a minute; the report route clears its task's total, as here.
+  const cached = (await portal.tasksFor(people.kubwaMobiliser)).find((x) => x.title === "Kubwa door-to-door");
+  assert.equal(cached.achieved, t.achieved, "totals are reused within the minute");
+  portal.forgetTaskTotals(t.id);
   const again = (await portal.tasksFor(people.kubwaAgent)).find((x) => x.title === "Kubwa door-to-door");
   assert.equal(again.mine, 40);
   assert.equal(again.volunteers, 1);

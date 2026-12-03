@@ -11,6 +11,9 @@ import { openSession, answer, SCREEN } from "@/lib/conversation";
  */
 export async function POST(request) {
   const key = process.env.USSD_CALLBACK_KEY;
+  // Closed on the live site until a key is set: without one, anyone could post
+  // fake sessions and register made-up volunteers.
+  if (!key && process.env.NODE_ENV === "production") return new Response("END This service is not available.", { status: 403 });
   if (key && new URL(request.url).searchParams.get("key") !== key) return new Response("END Not allowed", { status: 403 });
 
   const type = request.headers.get("content-type") ?? "";

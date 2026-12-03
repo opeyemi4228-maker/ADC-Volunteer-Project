@@ -1,7 +1,7 @@
 import { run, scalar, tx } from "@/lib/db";
 import { uuid } from "@/lib/crypto";
 import { clientIp } from "@/lib/auth";
-import { volunteerContext, taskFor } from "@/lib/volunteer-portal";
+import { volunteerContext, taskFor, forgetTaskTotals } from "@/lib/volunteer-portal";
 import { attachMedia } from "@/lib/registration";
 import { audit } from "@/lib/audit";
 import { ok, fail, body, requirePower } from "@/lib/http";
@@ -42,6 +42,7 @@ export async function POST(request, { params }) {
     if (task.target_value && total >= task.target_value) await run("UPDATE tasks SET status = 'done' WHERE id = :id AND status = 'open'", { id });
     return { total, media: attached.length };
   });
+  forgetTaskTotals(id);
   await audit(viewer, "task_reported", "task", id, { achieved: Math.round(value), report: reportId, volunteer: v.public_id }, await clientIp());
   return ok({ ok: true, ...out });
 }
