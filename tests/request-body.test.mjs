@@ -21,11 +21,13 @@ test('byte ranges support suffixes and reject invalid or unsatisfiable ranges', 
   for (const value of ['bytes=100-', 'bytes=10-2', 'bytes=-0', 'bytes=foo-', 'bytes=0-1,4-5', 'items=0-1']) assert.equal(byteRange(value, 100), false);
 });
 
-test('production preflight flags missing requirements and retains the explicit OTP exception', () => {
+test('production preflight flags missing requirements, including no SMS sender', () => {
   assert.ok(productionConfig({}).errors.length > 5);
-  const env = { APP_SECRET: 'x'.repeat(48), SITE_URL: 'https://example.com', APP_DATABASE_URL: 'postgres://test', STORAGE_BACKEND: 'r2', R2_ACCOUNT_ID: 'a'.repeat(32), R2_ACCESS_KEY_ID: 'test', R2_SECRET_ACCESS_KEY: 'test', R2_BUCKET: 'private', SMTP_URL: 'smtps://example.com', EMAIL_FROM: 'noreply@example.com', CRON_SECRET: 'x'.repeat(48), SMS_PROVIDER: 'console', NEXT_PUBLIC_RECAPTCHA_SITE_KEY: 'site', RECAPTCHA_SECRET_KEY: 'secret' };
+  const env = { APP_SECRET: 'x'.repeat(48), SITE_URL: 'https://example.com', APP_DATABASE_URL: 'postgres://test', STORAGE_BACKEND: 'r2', R2_ACCOUNT_ID: 'a'.repeat(32), R2_ACCESS_KEY_ID: 'test', R2_SECRET_ACCESS_KEY: 'test', R2_BUCKET: 'private', SMTP_URL: 'smtps://example.com', EMAIL_FROM: 'noreply@example.com', CRON_SECRET: 'x'.repeat(48), SMS_PROVIDER: 'kudisms', KUDISMS_API_KEY: 'k', KUDISMS_SENDER_ID: 'ADC', KUDISMS_APPNAME_CODE: '1', KUDISMS_TEMPLATE_CODE: '2', NEXT_PUBLIC_RECAPTCHA_SITE_KEY: 'site', RECAPTCHA_SECRET_KEY: 'secret' };
   assert.deepEqual(productionConfig(env).errors, []);
-  assert.equal(productionConfig(env).warnings.length, 1);
+  assert.deepEqual(productionConfig(env).warnings, []);
+  // No real SMS sender: nobody could get a code, so the live site must not start like that.
+  assert.match(productionConfig({ ...env, SMS_PROVIDER: 'console' }).errors.join(' '), /sends no texts/);
   assert.ok(productionConfig({ ...env, DATABASE_URL: 'owner' }).errors.length);
 });
 

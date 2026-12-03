@@ -138,15 +138,29 @@ test('KudiSMS sends codes through /otp and other texts through /corporate', asyn
 
 test('KudiSMS: an error in a 200 reply is a failure, and the next gateway is tried', async () => {
   const refused = [200, { status: 'error', error_code: '188', msg: 'The sender ID is unapproved' }];
-  await assert.rejects(sms.sendSms('+2348031234567', 'x', { env: kudiEnv, fetchImpl: fake([refused]), code: '1' }), /188.*unapproved/);
+  await assert.rejects(sms.sendSms('+2348031234567', 'x', { env: kudiEnv, fetchImpl: fake([refused]) }), /188.*unapproved/);
   const env = { ...kudiEnv, SMS_PROVIDER: 'kudisms,termii', TERMII_API_KEY: 't', TERMII_SENDER_ID: 'ADC' };
   assert.equal((await sms.sendSms('+2348031234567', 'x', { env, fetchImpl: fake([refused, [200, { message_id: 'T' }]]) })).provider, 'termii');
 });
 
-test('KudiSMS: codes need the approved app name and template', async () => {
+test('KudiSMS: if the OTP route refuses, the code still goes by the corporate route', async () => {
+  const seen = [];
+  const r = await sms.sendSms('+2348031234567', 'Your ADC code is 482913', { env: kudiEnv, code: '482913', fetchImpl: fake([
+    [200, { status: 'error', error_code: '300', msg: 'There are missing parameters.' }],
+    [200, { status: 'success', error_code: '000', data: '2348031234567|ID3' }],
+  ], seen) });
+  assert.deepEqual(r, { provider: 'kudisms', messageId: 'ID3' });
+  assert.equal(seen[1].url, 'https://my.kudisms.net/api/corporate');
+  assert.equal(Object.fromEntries(seen[1].body).message, 'Your ADC code is 482913');
+});
+
+test('KudiSMS: without the app name or template code, codes go by the corporate route', async () => {
   const env = { ...kudiEnv, KUDISMS_TEMPLATE_CODE: '' };
-  await assert.rejects(sms.sendSms('+2348031234567', 'x', { env, fetchImpl: () => assert.fail('must not call KudiSMS'), code: '1' }), /KUDISMS_TEMPLATE_CODE/);
-  assert.match(config.productionConfig(env).errors.join(' '), /KUDISMS_TEMPLATE_CODE/);
+  const seen = [];
+  await sms.sendSms('+2348031234567', 'Your ADC code is 1', { env, code: '1', fetchImpl: fake([[200, { error_code: '000', data: 'x|ID4' }]], seen) });
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].url, 'https://my.kudisms.net/api/corporate');
+  assert.match(config.productionConfig(env).warnings.join(' '), /KUDISMS_TEMPLATE_CODE/);
 });
 
 test('no code or reset link is ever sent to the browser', async () => {
