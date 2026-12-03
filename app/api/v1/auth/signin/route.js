@@ -59,5 +59,5 @@ export async function POST(request) {
   await startUserSession(user.id, { mfa: false });
   const sent = await requestOtp(userPhone, "signin");
   if (!sent.ok) return fail(sent.status ?? 429, sent.error);
-  return ok({ codeSent: true, masked: `…${userPhone.slice(-4)}`, devCode: sent.devCode });
+  return ok({ codeSent: true, masked: `…${userPhone.slice(-4)}` });
 }

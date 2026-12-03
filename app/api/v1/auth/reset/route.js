@@ -38,7 +38,6 @@ export async function POST(request) {
   if (denied) return denied;
   if (!await takeRateLimit("password-reset-email", email, 5, 3600)) return ok({ sent: true });
   const user = await one("SELECT id, name FROM users WHERE email_hash = :h AND active = 1", { h: blind(email) });
-  let devLink;
   if (user) {
     const t = token(24);
     const exp = new Date(Date.now() + 3600_000).toISOString().replace("T", " ").slice(0, 19);
@@ -52,9 +51,10 @@ export async function POST(request) {
       button: { label: "Choose a new password", href: link },
       template: "password_reset",
     });
-    if (!isEmailLive && process.env.NODE_ENV !== "production") devLink = `/reset?token=${t}`;
+    // Never on the page: on a developer's computer without email, the link goes to the server terminal.
+    if (!isEmailLive && process.env.NODE_ENV !== "production") console.log(`[reset] Development only, email not sent: ${link}`);
   }
   await audit(null, "password_reset_requested", "user", user?.id ?? null, null, ip);
   // Same answer whether or not the address exists, so nobody can probe for accounts.
-  return ok({ sent: true, devLink });
+  return ok({ sent: true });
 }

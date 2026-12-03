@@ -67,7 +67,7 @@ export async function POST(request) {
   if (!input.code) {
     const sent = await requestOtp(phone, "member_signin", await getLang());
     if (!sent.ok) return fail(sent.status ?? 429, sent.error, { retryAfter: sent.retryAfter });
-    return ok({ codeSent: true, display: formatPhone(phone), masked: `…${phone.slice(-4)}`, retryAfter: sent.retryAfter, devCode: sent.devCode });
+    return ok({ codeSent: true, display: formatPhone(phone), masked: `…${phone.slice(-4)}`, retryAfter: sent.retryAfter });
   }
 
   const result = await verifyOtp(phone, input.code, "member_signin");

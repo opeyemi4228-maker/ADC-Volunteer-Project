@@ -15,5 +15,5 @@ export async function POST(request) {
   if (denied) return denied;
   const result = await requestOtp(phone, purpose, lang);
   if (!result.ok) return fail(result.status ?? 429, result.error, { retryAfter: result.retryAfter });
-  return ok({ phone, retryAfter: result.retryAfter, devCode: result.devCode });
+  return ok({ phone, retryAfter: result.retryAfter });
 }

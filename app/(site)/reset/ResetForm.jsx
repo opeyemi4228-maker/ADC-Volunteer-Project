@@ -39,11 +39,6 @@ export default function ResetForm({ token }) {
         ) : (
           <Alert tone="success" title={t("Check your email")}>
             <p>{t("If that address has an account, we've sent a link to reset the password. It works for one hour.")}</p>
-            {done.devLink && (
-              <p className="mt-2 text-[13px]">
-                {t("Development mode: email is not sent.")} <Link href={done.devLink} className="link">{t("Open the reset link")}</Link>
-              </p>
-            )}
           </Alert>
         )}
       </Card>

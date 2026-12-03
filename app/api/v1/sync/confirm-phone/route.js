@@ -16,5 +16,5 @@ export async function POST(request) {
   if (await volunteerByPhone(phone)) return fail(409, "This number is already registered.");
   const r = await requestOtp(phone, "agent_confirm");
   if (!r.ok) return fail(r.status ?? 429, r.error);
-  return ok({ sent: true, devCode: r.devCode });
+  return ok({ sent: true });
 }

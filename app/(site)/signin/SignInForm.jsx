@@ -9,7 +9,6 @@ import { Alert, Card, Field } from "@/components/ui";
 import { useT } from "@/lib/i18n/client";
 import { api } from "@/components/forms/api";
 import { preloadCaptcha } from "@/components/forms/captcha";
-import ScreenCode from "@/components/forms/ScreenCode";
 
 export default function SignInForm({ demo, initialLogin = "" }) {
   const t = useT();
@@ -96,9 +95,8 @@ export default function SignInForm({ demo, initialLogin = "" }) {
           </form>
         ) : (
           <form onSubmit={second} className="space-y-5">
-            <Alert tone="info" title={sent.devCode ? t("Your code") : t("Check your phone")}>
-              {!sent.devCode && t("We sent a 6-digit code to the number ending {n}.", { n: sent.masked })}
-              <ScreenCode code={sent.devCode} onUse={setCode} />
+            <Alert tone="info" title={t("Check your phone")}>
+              {t("We sent a 6-digit code to the number ending {n}.", { n: sent.masked })}
             </Alert>
             <Field id="si-code" label={t("6-digit code")}>
               {(aria) => (

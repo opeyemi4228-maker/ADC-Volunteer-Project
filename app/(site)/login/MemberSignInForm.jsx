@@ -9,7 +9,6 @@ import { Alert, Card, Field } from "@/components/ui";
 import { useT } from "@/lib/i18n/client";
 import { api } from "@/components/forms/api";
 import { preloadCaptcha } from "@/components/forms/captcha";
-import ScreenCode from "@/components/forms/ScreenCode";
 
 /**
  * Member sign-in with no password: the phone number used at registration,
@@ -94,9 +93,8 @@ export default function MemberSignInForm({ demo, initialPhone = "" }) {
           </form>
         ) : (
           <form onSubmit={verify} className="space-y-5">
-            <Alert tone="info" title={sent.devCode ? t("Your code") : t("Check your phone")}>
-              {!sent.devCode && t("We sent a 6-digit code to the number ending {n}.", { n: sent.masked })} {t("This code is your password. It works once and expires in 10 minutes.")}
-              <ScreenCode code={sent.devCode} onUse={setCode} />
+            <Alert tone="info" title={t("Check your phone")}>
+              {t("We sent a 6-digit code to the number ending {n}.", { n: sent.masked })} {t("This code is your password. It works once and expires in 10 minutes.")}
             </Alert>
             <Field id="m-code" label={t("6-digit code")}>
               {(aria) => (

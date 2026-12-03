@@ -148,3 +148,18 @@ test('KudiSMS: codes need the approved app name and template', async () => {
   await assert.rejects(sms.sendSms('+2348031234567', 'x', { env, fetchImpl: () => assert.fail('must not call KudiSMS'), code: '1' }), /KUDISMS_TEMPLATE_CODE/);
   assert.match(config.productionConfig(env).errors.join(' '), /KUDISMS_TEMPLATE_CODE/);
 });
+
+test('no code or reset link is ever sent to the browser', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const offenders = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (/\.(js|jsx|mjs)$/.test(e.name) && /devCode|devLink|ScreenCode/.test(fs.readFileSync(p, 'utf8'))) offenders.push(p);
+    }
+  };
+  for (const d of ['app', 'components', 'lib']) walk(d);
+  assert.deepEqual(offenders, [], 'codes must only ever go by text message');
+});

@@ -7,7 +7,6 @@ import { Alert, Field } from "@/components/ui";
 import { useLang, useT } from "@/lib/i18n/client";
 import { api } from "./api";
 import { preloadCaptcha } from "./captcha";
-import ScreenCode from "./ScreenCode";
 
 /**
  * Step 1 of every public flow: prove the phone number with a six-digit SMS
@@ -19,7 +18,7 @@ export default function PhoneVerify({ purpose = "register", onVerified, intro })
   const lang = useLang();
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
-  const [sent, setSent] = useState(null); // { phone, devCode }
+  const [sent, setSent] = useState(null); // { phone }
   const [wait, setWait] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -42,7 +41,7 @@ export default function PhoneVerify({ purpose = "register", onVerified, intro })
       if (r.data.retryAfter) setWait(r.data.retryAfter);
       return;
     }
-    setSent({ phone: r.data.phone, devCode: r.data.devCode });
+    setSent({ phone: r.data.phone });
     setWait(r.data.retryAfter ?? 60);
     setCode("");
   }
@@ -93,9 +92,8 @@ export default function PhoneVerify({ purpose = "register", onVerified, intro })
 
   return (
     <form onSubmit={verify} className="space-y-5">
-      <Alert tone="info" title={sent.devCode ? t("Your code") : t("Code sent")}>
-        {!sent.devCode && t("Enter the 6-digit code we sent to {phone}.", { phone: sent.phone })}
-        <ScreenCode code={sent.devCode} onUse={setCode} />
+      <Alert tone="info" title={t("Code sent")}>
+        {t("Enter the 6-digit code we sent to {phone}.", { phone: sent.phone })}
       </Alert>
       <Field id="otp" label={t("6-digit code")} error={error ? t(error) : undefined}>
         {(aria) => (
