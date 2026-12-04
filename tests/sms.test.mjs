@@ -173,6 +173,56 @@ test('KudiSMS: a resend can ask for the corporate route first, and falls back to
   assert.deepEqual(seen.map((x) => x.url), ['https://my.kudisms.net/api/corporate', 'https://my.kudisms.net/api/otp']);
 });
 
+/** A fake KudiSMS that answers each route after its own delay. */
+function routes(byPath, seen = []) {
+  return async (url) => {
+    const path = url.split('/api/')[1];
+    seen.push({ path, at: Date.now() });
+    const [ms, status, data] = byPath[path];
+    await new Promise((r) => setTimeout(r, ms));
+    return { ok: status >= 200 && status < 300, status, json: async () => data };
+  };
+}
+const accepted = (id) => [200, { status: 'success', error_code: '000', data: `2348031234567|${id}` }];
+
+test('KudiSMS: a slow code route is hedged, and the other route wins', async () => {
+  const seen = [];
+  const start = Date.now();
+  const r = await sms.sendSms('+2348031234567', 'Your ADC code is 482913', { env: { ...kudiEnv, KUDISMS_HEDGE_MS: '30' }, code: '482913', fetchImpl: routes({
+    otp: [2000, ...accepted('SLOW')],
+    corporate: [5, ...accepted('FAST')],
+  }, seen) });
+  assert.deepEqual(r, { provider: 'kudisms', messageId: 'FAST', route: 'corporate' });
+  assert.ok(Date.now() - start < 500, 'the person does not wait for the slow route');
+  assert.deepEqual(seen.map((x) => x.path), ['otp', 'corporate']);
+});
+
+test('KudiSMS: a quick answer on the first route sends nothing by the other', async () => {
+  const seen = [];
+  const r = await sms.sendSms('+2348031234567', 'Your ADC code is 1', { env: { ...kudiEnv, KUDISMS_HEDGE_MS: '50' }, code: '1', fetchImpl: routes({
+    otp: [5, ...accepted('OTP')],
+    corporate: [5, ...accepted('CORP')],
+  }, seen) });
+  assert.equal(r.route, 'otp');
+  await new Promise((res) => setTimeout(res, 80));
+  assert.deepEqual(seen.map((x) => x.path), ['otp'], 'no second text after the hedge time');
+});
+
+test('KudiSMS: when the hedged route fails, the slow first route can still deliver', async () => {
+  const r = await sms.sendSms('+2348031234567', 'Your ADC code is 1', { env: { ...kudiEnv, KUDISMS_HEDGE_MS: '10' }, code: '1', fetchImpl: routes({
+    otp: [60, ...accepted('LATE')],
+    corporate: [5, 200, { status: 'error', error_code: '188', msg: 'unapproved' }],
+  }) });
+  assert.deepEqual(r, { provider: 'kudisms', messageId: 'LATE', route: 'otp' });
+});
+
+test('KudiSMS: both routes failing is a failure, with the last reason', async () => {
+  await assert.rejects(sms.sendSms('+2348031234567', 'x', { env: { ...kudiEnv, KUDISMS_HEDGE_MS: '10' }, code: '1', fetchImpl: routes({
+    otp: [30, 200, { status: 'error', error_code: '300', msg: 'missing' }],
+    corporate: [5, 200, { status: 'error', error_code: '188', msg: 'unapproved' }],
+  }) }), /300.*missing/);
+});
+
 test('KudiSMS delivery reports are read into plain outcomes', () => {
   const ok = sms.parseDeliveryReport({ status: 'DELIVRD', api_reference: 'R1', data: { code: '000', recipient: '2348012345678', network: 'MTN', description: 'Recipient has received the message successfully' } });
   assert.deepEqual(ok, { delivery: 'delivered', code: '000', detail: 'Delivered', recipient: '2348012345678', network: 'MTN', reference: 'R1' });
