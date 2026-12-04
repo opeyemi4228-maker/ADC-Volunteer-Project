@@ -8,7 +8,7 @@ import { dotMap } from "@/lib/dotmap";
  * so ~2,700 dots cost 37 elements.
  */
 const DIM = "rgb(255 255 255 / 0.13)";
-const EMPTY = "rgb(47 177 99 / 0.42)"; // before anyone is verified, the whole country in a calm green
+const EMPTY = "rgb(47 177 99 / 0.6)"; // before anyone is verified, the whole country in a calm green
 const LOW = [47, 177, 99]; // brand-400
 const HIGH = [205, 238, 217]; // brand-100
 
