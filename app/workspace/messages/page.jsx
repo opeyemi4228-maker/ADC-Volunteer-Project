@@ -39,6 +39,15 @@ export default async function MessagesPage() {
     ? await all("SELECT channel, to_enc, template, body, status, created_at FROM outbox WHERE template IS NULL OR template != 'otp' ORDER BY created_at DESC LIMIT 15")
     : [];
 
+  // Live gateway: what the networks reported for recent texts, so an admin can
+  // see when codes are accepted by the gateway but not reaching phones.
+  const deliveries = approver && !isConsoleProvider
+    ? await all(`SELECT to_enc, template, provider, route, status, delivery, delivery_detail, network, created_at FROM outbox
+                  WHERE channel = 'sms' AND created_at > now() - interval '3 days' ORDER BY created_at DESC LIMIT 25`)
+    : [];
+  const codes = deliveries.filter((d) => d.template === "otp" && d.status === "sent");
+  const tally = (k) => codes.filter((d) => (k === "waiting" ? !d.delivery : k === "failed" ? d.delivery && !["delivered", "unknown"].includes(d.delivery) : d.delivery === k)).length;
+
   return (
     <>
       <PageHeader title="Messages" description={`Send SMS, WhatsApp or email to volunteers in your area. Only people who agreed to campaign messages receive them. Anything to more than ${fmt(APPROVAL_THRESHOLD)} people needs a second approver.`} />
@@ -84,6 +93,28 @@ export default async function MessagesPage() {
               </ul>
             )}
           </section>
+          {deliveries.length > 0 && (
+            <section>
+              <h2 className="h-section">Text delivery</h2>
+              <p className="t-help mt-1">
+                What the phone networks reported for texts in the last 3 days. Of the last {fmt(codes.length)} sign-in codes: {fmt(tally("delivered"))} delivered, {fmt(tally("failed"))} not delivered, {fmt(tally("waiting"))} with no report yet.
+                {" "}&ldquo;No report&rdquo; on every text means the delivery webhook is not registered: run <code>npm run sms:check -- --callback</code>.
+              </p>
+              <ul className="mt-3 divide-y divide-line border-y border-line text-[13px]">
+                {deliveries.map((d, i) => (
+                  <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2">
+                    <span className="text-ink-muted num">
+                      {dateLabel(d.created_at, { hour: "2-digit", minute: "2-digit" })} · {maskPhone(open(d.to_enc))} · {d.template === "otp" ? "code" : d.template ?? "message"}
+                      {d.route ? ` · ${d.route} route` : ""}{d.network ? ` · ${d.network}` : ""}
+                    </span>
+                    <span className={d.status === "failed" || (d.delivery && !["delivered", "unknown"].includes(d.delivery)) ? "font-semibold text-danger" : d.delivery === "delivered" ? "text-success" : "text-ink-muted"}>
+                      {d.status === "failed" ? "Gateway refused" : d.status !== "sent" ? d.status : d.delivery_detail ?? "Accepted, no report yet"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {outbox.length > 0 && (
             <section>
               <h2 className="h-section">Outbox (development)</h2>

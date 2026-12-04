@@ -130,3 +130,27 @@ test('database-backed rate limits hold under concurrent requests', async () => {
   assert.equal(results.filter(Boolean).length, 5);
   assert.equal(await takeRateLimit('test', 'another-client', 5, 3600), true);
 });
+
+test('delivery reports land on the right text, and the last code send is remembered', async () => {
+  const phone = '+2348091112299';
+  const h = crypto.blind(phone);
+  await notify.send({ to: phone, template: 'otp', vars: { code: '555111' } });
+  await db.run("UPDATE outbox SET provider = 'kudisms', route = 'otp', message_id = 'KUDI-1' WHERE to_hash = :h", { h });
+  assert.deepEqual(await notify.lastCodeSend(phone), { provider: 'kudisms', route: 'otp', delivery: null });
+
+  // Matched by phone number when the report carries no message id.
+  const dnd = await notify.recordDelivery({ status: 'UNDELIVRD', data: { code: '99', recipient: '2348091112299', network: 'MTN' } });
+  assert.equal(dnd.matched, true);
+  const row = await db.one('SELECT delivery, delivery_detail, network FROM outbox WHERE to_hash = :h', { h });
+  assert.equal(row.delivery, 'undelivered');
+  assert.equal(row.network, 'MTN');
+  assert.match(row.delivery_detail, /Do-Not-Disturb/);
+
+  // Matched by message id, even after a report was already saved.
+  assert.equal((await notify.recordDelivery({ status: 'DELIVRD', api_reference: 'KUDI-1', data: { code: '000' } })).matched, true);
+  assert.equal((await notify.lastCodeSend(phone)).delivery, 'delivered');
+
+  // A report for a number we never texted changes nothing.
+  assert.equal((await notify.recordDelivery({ status: 'DELIVRD', data: { recipient: '2348091119999' } })).matched, false);
+  assert.equal((await notify.recordDelivery({ hello: 'world' })).report, null);
+});

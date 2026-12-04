@@ -23,9 +23,11 @@ test('byte ranges support suffixes and reject invalid or unsatisfiable ranges', 
 
 test('production preflight flags missing requirements, including no SMS sender', () => {
   assert.ok(productionConfig({}).errors.length > 5);
-  const env = { APP_SECRET: 'x'.repeat(48), SITE_URL: 'https://example.com', APP_DATABASE_URL: 'postgres://test', STORAGE_BACKEND: 'r2', R2_ACCOUNT_ID: 'a'.repeat(32), R2_ACCESS_KEY_ID: 'test', R2_SECRET_ACCESS_KEY: 'test', R2_BUCKET: 'private', SMTP_URL: 'smtps://example.com', EMAIL_FROM: 'noreply@example.com', CRON_SECRET: 'x'.repeat(48), SMS_PROVIDER: 'kudisms', KUDISMS_API_KEY: 'k', KUDISMS_SENDER_ID: 'ADC', KUDISMS_APPNAME_CODE: '1', KUDISMS_TEMPLATE_CODE: '2', NEXT_PUBLIC_RECAPTCHA_SITE_KEY: 'site', RECAPTCHA_SECRET_KEY: 'secret' };
+  const env = { APP_SECRET: 'x'.repeat(48), SITE_URL: 'https://example.com', APP_DATABASE_URL: 'postgres://test', STORAGE_BACKEND: 'r2', R2_ACCOUNT_ID: 'a'.repeat(32), R2_ACCESS_KEY_ID: 'test', R2_SECRET_ACCESS_KEY: 'test', R2_BUCKET: 'private', SMTP_URL: 'smtps://example.com', EMAIL_FROM: 'noreply@example.com', CRON_SECRET: 'x'.repeat(48), SMS_PROVIDER: 'kudisms', KUDISMS_API_KEY: 'k', KUDISMS_SENDER_ID: 'ADC', KUDISMS_APPNAME_CODE: '1', KUDISMS_TEMPLATE_CODE: '2', SMS_WEBHOOK_KEY: 'w'.repeat(48), NEXT_PUBLIC_RECAPTCHA_SITE_KEY: 'site', RECAPTCHA_SECRET_KEY: 'secret' };
   assert.deepEqual(productionConfig(env).errors, []);
   assert.deepEqual(productionConfig(env).warnings, []);
+  // Without delivery reports, dropped codes go unnoticed: warn, don't block.
+  assert.match(productionConfig({ ...env, SMS_WEBHOOK_KEY: '' }).warnings.join(' '), /SMS_WEBHOOK_KEY/);
   // No real SMS sender: nobody could get a code, so the live site must not start like that.
   assert.match(productionConfig({ ...env, SMS_PROVIDER: 'console' }).errors.join(' '), /sends no texts/);
   assert.ok(productionConfig({ ...env, DATABASE_URL: 'owner' }).errors.length);
@@ -38,6 +40,7 @@ test('browser writes require the configured origin, while signed webhook paths a
   assert.equal(unsafeOrigin(request('https://evil.example.com'), 'https://app.example.com'), true);
   assert.equal(unsafeOrigin(request('null'), 'https://app.example.com'), true);
   assert.equal(unsafeOrigin(request('https://provider.example.com', '/api/v1/whatsapp/webhook'), 'https://app.example.com'), false);
+  assert.equal(unsafeOrigin(request('https://kudisms.net', '/api/v1/sms/delivery'), 'https://app.example.com'), false);
 });
 
 test('the site works at its address with or without www, and other sites are still refused', async () => {

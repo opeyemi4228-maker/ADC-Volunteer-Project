@@ -3,7 +3,12 @@
  *
  * KudiSMS (OTP_PROVIDER=sms, SMS_PROVIDER=kudisms):
  *   npm run sms:check                         settings, API key and wallet balance
- *   npm run sms:check -- --send 08031234567   send a real code (costs one text)
+ *   npm run sms:check -- --send 08031234567   send a real code (costs one text);
+ *                                             add --route corporate to try that route
+ *   npm run sms:check -- --callback           register the delivery-report webhook
+ *                                             (SITE_URL + SMS_WEBHOOK_KEY) with KudiSMS
+ *   npm run sms:check -- --recent             what the networks reported for the
+ *                                             last texts (reads the live database)
  *
  * Twilio Verify (OTP_PROVIDER=twilio_verify):
  *   npm run sms:check                         account, balance, service, recent deliveries
@@ -105,13 +110,19 @@ async function kudismsCheck() {
     const phone = normalizePhone(args[1]);
     if (!phone) { console.error('Give a Nigerian mobile number, e.g. --send 08031234567'); process.exit(1); }
     const code = otpCode();
+    const route = args.includes('--route') ? args[args.indexOf('--route') + 1] : undefined;
     try {
-      const r = await sendSms(phone, `Your ADC code is ${code}.`, { code });
+      const r = await sendSms(phone, `Your ADC code is ${code}.`, { code, route });
       if (r.provider === 'console') { console.error('Not sent: SMS_PROVIDER is console, so nothing leaves the site.'); process.exit(1); }
-      console.log(`Code ${code} sent to ${mask(phone)} by ${r.provider} (message ${r.messageId}). Check that this exact code arrives.`);
+      console.log(`Code ${code} accepted for ${mask(phone)} by ${r.provider}${r.route ? `, ${r.route} route` : ''} (message ${r.messageId}).`);
+      console.log('Accepted is not delivered: check that this exact code arrives. If it does not, the');
+      console.log('KudiSMS delivery report (or `npm run sms:check -- --recent` once the webhook is on)');
+      console.log(`says why. Try the other route with: --route ${r.route === 'corporate' ? 'otp' : 'corporate'}`);
     } catch (error) { console.error(`Not sent: ${error.message.replaceAll(env.KUDISMS_API_KEY || '\0', '<key>')}`); process.exit(1); }
     return;
   }
+  if (args[0] === '--callback') return registerCallback(say);
+  if (args[0] === '--recent') return recentDeliveries();
   console.log('Settings');
   providers[0] === 'kudisms' ? say.ok(`SMS_PROVIDER=${providers.join(',')}`) : say.bad(`SMS_PROVIDER is "${providers.join(',')}"; set it to kudisms.`);
   for (const k of ['KUDISMS_API_KEY', 'KUDISMS_SENDER_ID', 'KUDISMS_APPNAME_CODE', 'KUDISMS_TEMPLATE_CODE']) {
@@ -119,6 +130,9 @@ async function kudismsCheck() {
     else if (k !== 'KUDISMS_API_KEY' && k !== 'KUDISMS_SENDER_ID' && !/^\d+$/.test(env[k])) say.bad(`${k} should be the number from the KudiSMS dashboard, not "${env[k]}".`);
     else say.ok(k === 'KUDISMS_API_KEY' ? `${k} is set` : `${k}=${env[k]}`);
   }
+  env.SMS_WEBHOOK_KEY
+    ? say.ok('SMS_WEBHOOK_KEY is set (delivery reports). Register it once with: npm run sms:check -- --callback')
+    : say.warn('SMS_WEBHOOK_KEY is missing: the site cannot learn whether texts were delivered or dropped by the network.');
   console.log('\nKudiSMS account');
   try {
     const form = new FormData();
@@ -131,4 +145,52 @@ async function kudismsCheck() {
     naira >= 1000 ? say.ok(`Balance ₦${data.msg}`) : say.warn(`Balance is low: ₦${data.msg}. Each text costs about ₦6; top up soon.`);
   } catch (error) { say.bad(`Can't reach KudiSMS: ${error.message}`); }
   console.log('\nTo send a real test code: npm run sms:check -- --send 080…');
+}
+
+/** Tells KudiSMS where to send delivery reports. */
+async function registerCallback(say) {
+  const site = (args[1] || env.SITE_URL || '').replace(/\/+$/, '');
+  if (!env.KUDISMS_API_KEY) return say.bad('KUDISMS_API_KEY is missing.');
+  if (!env.SMS_WEBHOOK_KEY) return say.bad('Set SMS_WEBHOOK_KEY (a long random value, e.g. `openssl rand -hex 24`) here and on the live host first.');
+  if (!/^https:\/\//.test(site)) return say.bad(`SITE_URL must be the live https address, not "${site || '(empty)'}". Or give it: --callback https://adcvolunteer.org`);
+  const url = `${site}/api/v1/sms/delivery?key=${encodeURIComponent(env.SMS_WEBHOOK_KEY)}`;
+  const form = new FormData();
+  form.append('token', env.KUDISMS_API_KEY);
+  form.append('url', url);
+  try {
+    const res = await fetch('https://my.kudisms.net/api/callback', { method: 'POST', body: form, signal: AbortSignal.timeout(15_000) });
+    const data = await res.json().catch(() => ({}));
+    data.error_code === '000'
+      ? say.ok(`KudiSMS will report deliveries to ${site}/api/v1/sms/delivery`)
+      : say.bad(`KudiSMS did not save the callback (${data.error_code ?? res.status}): ${data.msg ?? 'no reason given'}`);
+  } catch (error) { say.bad(`Can't reach KudiSMS: ${error.message}`); }
+  // Is the live site answering with this key? (the route is new: it must be deployed)
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+    res.ok ? say.ok('The live site accepts reports with this key') : say.warn(`The live site answered ${res.status}: deploy this release and set the same SMS_WEBHOOK_KEY on the host.`);
+  } catch (error) { say.warn(`Can't reach the live site: ${error.message}`); }
+}
+
+/** The last texts and what the networks said about them. */
+async function recentDeliveries() {
+  if (!env.DATABASE_URL || !env.APP_SECRET) { console.error('DATABASE_URL and APP_SECRET must be set (see .env.production).'); process.exit(1); }
+  const { connect } = await import('../lib/db.js');
+  const { open } = await import('../lib/crypto.js');
+  const db = await connect(env.DATABASE_URL);
+  try {
+    const { rows } = await db.query(`SELECT to_enc, template, provider, route, status, delivery, delivery_detail, network, created_at
+      FROM outbox WHERE channel = 'sms' ORDER BY created_at DESC LIMIT 20`);
+    if (!rows.length) return console.log('No texts yet.');
+    for (const r of rows) {
+      let to = '?';
+      try { to = mask(open(r.to_enc)); } catch {}
+      const when = new Date(r.created_at).toISOString().replace('T', ' ').slice(0, 16);
+      const what = r.status !== 'sent' ? `gateway ${r.status}` : r.delivery ? `${r.delivery}: ${r.delivery_detail}` : 'accepted, no delivery report';
+      console.log(`  ${when}  ${to}  ${(r.template === 'otp' ? 'code' : r.template ?? 'message').padEnd(10)} ${(r.route ?? r.provider ?? '').padEnd(10)} ${r.network ?? ''}  ${what}`);
+    }
+    if (rows.every((r) => !r.delivery)) console.log('\n  No delivery reports at all: register the webhook with `npm run sms:check -- --callback`.');
+  } catch (error) {
+    console.error(error.code === '42703' ? 'The database has no delivery columns yet: run `npm run db:migrate`.' : error.message);
+    process.exitCode = 1;
+  } finally { await db.end?.(); }
 }

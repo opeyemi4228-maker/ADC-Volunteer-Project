@@ -27,6 +27,7 @@ preview environments on separate Neon branches and separate R2 buckets.
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | Twilio Verify, when `OTP_PROVIDER=twilio_verify` |
 | `SMS_PROVIDER` | Other texts and the code fallback, tried in order: e.g. `africastalking,termii`. `console` shows codes on screen |
 | `KUDISMS_API_KEY`, `KUDISMS_SENDER_ID`, `KUDISMS_APPNAME_CODE`, `KUDISMS_TEMPLATE_CODE` | KudiSMS, when listed in `SMS_PROVIDER`. Use with `OTP_PROVIDER=sms` to send codes through it. The app name and template codes are the numbers the KudiSMS dashboard shows once each is approved. Check with `npm run sms:check`; send a real test code with `npm run sms:check -- --send 080…` |
+| `SMS_WEBHOOK_KEY` | Delivery reports from KudiSMS: a long random value. Register once with `npm run sms:check -- --callback`; see "Delivery reports" below |
 | `AT_USERNAME`, `AT_API_KEY`, `AT_SENDER_ID` | Africa's Talking, when listed in `SMS_PROVIDER` |
 
 Do not put `DATABASE_URL` (owner credentials), demo seeding, or production secrets
@@ -56,6 +57,26 @@ Recommended: **Twilio Verify** for codes, with a Nigerian gateway as backup.
    registered on the Nigerian **transactional** route, or DND numbers drop it.
 4. Run `npm run check:production`, then request a code on MTN, Airtel, Glo
    and 9mobile numbers (one of them on DND) before launch.
+
+### Delivery reports (KudiSMS)
+
+KudiSMS answers "accepted" as soon as it takes a text; whether the network
+delivered it comes later. A code can be accepted and still never arrive (the
+number is on DND, or the sender ID isn't registered with that network), and
+the person only sees "We sent a code". To see what really happened:
+
+1. Set `SMS_WEBHOOK_KEY` (e.g. `openssl rand -hex 24`) in `.env.production` and
+   on the host, run `npm run db:migrate`, and deploy.
+2. `npm run sms:check -- --callback` registers
+   `SITE_URL/api/v1/sms/delivery?key=…` with KudiSMS and checks the site answers.
+3. Each text then gets its report (delivered, not delivered: DND, rejected,
+   expired, with the network). See them in Workspace → Messages → Text
+   delivery, or with `npm run sms:check -- --recent`.
+
+When someone asks for a new code and the last one was not reported
+delivered, the new code goes by the other KudiSMS route (`/otp` ⇄
+`/corporate`), so one route being dropped by a network can't lock people out.
+To test a route by hand: `npm run sms:check -- --send 080… --route corporate`.
 
 With `SMS_PROVIDER=console` and `OTP_PROVIDER=sms`, codes stay visible on screen
 even in production. The preflight reports this as a warning: it does not

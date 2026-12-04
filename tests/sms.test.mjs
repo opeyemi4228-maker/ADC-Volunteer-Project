@@ -126,11 +126,11 @@ const kudiEnv = { SMS_PROVIDER: 'kudisms', KUDISMS_API_KEY: 'k', KUDISMS_SENDER_
 test('KudiSMS sends codes through /otp and other texts through /corporate', async () => {
   const seen = [];
   const f = fake([[200, { status: 'success', error_code: '000', data: '2348031234567|ID1' }], [200, { status: 'success', error_code: '000', data: ['2348031234567|ID2'] }]], seen);
-  assert.deepEqual(await sms.sendSms('+2348031234567', 'Your code is 482913', { env: kudiEnv, fetchImpl: f, code: '482913' }), { provider: 'kudisms', messageId: 'ID1' });
+  assert.deepEqual(await sms.sendSms('+2348031234567', 'Your code is 482913', { env: kudiEnv, fetchImpl: f, code: '482913' }), { provider: 'kudisms', messageId: 'ID1', route: 'otp' });
   assert.equal(seen[0].url, 'https://my.kudisms.net/api/otp');
   assert.ok(seen[0].body instanceof FormData, 'KudiSMS ignores urlencoded bodies');
   assert.deepEqual(Object.fromEntries(seen[0].body), { token: 'k', senderID: 'ADC', recipients: '2348031234567', otp: '482913', appnamecode: '11', templatecode: '22' });
-  assert.deepEqual(await sms.sendSms('+2348031234567', 'hello', { env: kudiEnv, fetchImpl: f }), { provider: 'kudisms', messageId: 'ID2' });
+  assert.deepEqual(await sms.sendSms('+2348031234567', 'hello', { env: kudiEnv, fetchImpl: f }), { provider: 'kudisms', messageId: 'ID2', route: 'corporate' });
   assert.equal(seen[1].url, 'https://my.kudisms.net/api/corporate');
   assert.ok(seen[1].body instanceof FormData, 'KudiSMS ignores urlencoded bodies');
   assert.deepEqual(Object.fromEntries(seen[1].body), { token: 'k', senderID: 'ADC', recipients: '2348031234567', message: 'hello' });
@@ -149,7 +149,7 @@ test('KudiSMS: if the OTP route refuses, the code still goes by the corporate ro
     [200, { status: 'error', error_code: '300', msg: 'There are missing parameters.' }],
     [200, { status: 'success', error_code: '000', data: '2348031234567|ID3' }],
   ], seen) });
-  assert.deepEqual(r, { provider: 'kudisms', messageId: 'ID3' });
+  assert.deepEqual(r, { provider: 'kudisms', messageId: 'ID3', route: 'corporate' });
   assert.equal(seen[1].url, 'https://my.kudisms.net/api/corporate');
   assert.equal(Object.fromEntries(seen[1].body).message, 'Your ADC code is 482913');
 });
@@ -161,6 +161,29 @@ test('KudiSMS: without the app name or template code, codes go by the corporate 
   assert.equal(seen.length, 1);
   assert.equal(seen[0].url, 'https://my.kudisms.net/api/corporate');
   assert.match(config.productionConfig(env).warnings.join(' '), /KUDISMS_TEMPLATE_CODE/);
+});
+
+test('KudiSMS: a resend can ask for the corporate route first, and falls back to /otp', async () => {
+  const seen = [];
+  const r = await sms.sendSms('+2348031234567', 'Your ADC code is 482913', { env: kudiEnv, code: '482913', route: 'corporate', fetchImpl: fake([
+    [200, { status: 'error', error_code: '188', msg: 'The sender ID is unapproved' }],
+    [200, { status: 'success', error_code: '000', data: '2348031234567|ID5' }],
+  ], seen) });
+  assert.deepEqual(r, { provider: 'kudisms', messageId: 'ID5', route: 'otp' });
+  assert.deepEqual(seen.map((x) => x.url), ['https://my.kudisms.net/api/corporate', 'https://my.kudisms.net/api/otp']);
+});
+
+test('KudiSMS delivery reports are read into plain outcomes', () => {
+  const ok = sms.parseDeliveryReport({ status: 'DELIVRD', api_reference: 'R1', data: { code: '000', recipient: '2348012345678', network: 'MTN', description: 'Recipient has received the message successfully' } });
+  assert.deepEqual(ok, { delivery: 'delivered', code: '000', detail: 'Delivered', recipient: '2348012345678', network: 'MTN', reference: 'R1' });
+  const dnd = sms.parseDeliveryReport({ status: 'UNDELIVRD', data: { code: '99', recipient: '2348012345678', network: 'Airtel' } });
+  assert.equal(dnd.delivery, 'undelivered');
+  assert.match(dnd.detail, /Do-Not-Disturb/);
+  assert.equal(dnd.reference, null);
+  assert.equal(sms.parseDeliveryReport({ status: 'REJECTD', data: { code: '102' } }).delivery, 'rejected');
+  assert.equal(sms.parseDeliveryReport({ status: 'WHATEVER', data: { description: 'odd' } }).detail, 'odd');
+  assert.equal(sms.parseDeliveryReport({}), null);
+  assert.equal(sms.parseDeliveryReport(null), null);
 });
 
 test('no code or reset link is ever sent to the browser', async () => {
