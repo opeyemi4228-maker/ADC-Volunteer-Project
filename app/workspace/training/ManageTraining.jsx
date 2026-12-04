@@ -18,7 +18,7 @@ const MAX_BYTES = 200 * 1024 * 1024;
  * language. A lesson is created first; then each language's video is uploaded
  * or linked separately, so a lesson can grow one translation at a time.
  */
-export default function ManageTraining({ modules, report = {}, questions = {}, languages, audiences }) {
+export default function ManageTraining({ modules, report = {}, questions = {}, languages, audiences, roles = [] }) {
   const [adding, setAdding] = useState(modules.length === 0);
   const all = Object.values(report).map((r) => r.totals);
   const sum = (k) => all.reduce((n, t) => n + (t?.[k] ?? 0), 0);
@@ -41,14 +41,14 @@ export default function ManageTraining({ modules, report = {}, questions = {}, l
         </dl>
       )}
       {adding ? (
-        <ModuleForm audiences={audiences} onDone={() => setAdding(false)} onCancel={modules.length ? () => setAdding(false) : null} />
+        <ModuleForm audiences={audiences} roles={roles} onDone={() => setAdding(false)} onCancel={modules.length ? () => setAdding(false) : null} />
       ) : (
         <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}><Plus aria-hidden className="size-5" /> Add a lesson</button>
       )}
       {modules.length > 0 && (
         <ol className="space-y-4">
           {modules.map((m, i) => (
-            <ModuleRow key={m.id} m={m} n={i + 1} languages={languages} audiences={audiences} report={report[m.id]} questions={questions[m.id] ?? []} />
+            <ModuleRow key={m.id} m={m} n={i + 1} languages={languages} audiences={audiences} roles={roles} report={report[m.id]} questions={questions[m.id] ?? []} />
           ))}
         </ol>
       )}
@@ -56,8 +56,10 @@ export default function ManageTraining({ modules, report = {}, questions = {}, l
   );
 }
 
-function ModuleForm({ audiences, initial, onDone, onCancel }) {
-  const [d, setD] = useState({ title: initial?.title ?? "", description: initial?.description ?? "", audience: initial?.audience ?? "all" });
+function ModuleForm({ audiences, roles, initial, onDone, onCancel }) {
+  const [d, setD] = useState({
+    title: initial?.title ?? "", description: initial?.description ?? "", audience: initial?.audience ?? "all", volunteer_role: initial?.volunteer_role ?? "",
+  });
   const { run, busy, error } = useAction();
 
   async function save(e) {
@@ -79,10 +81,27 @@ function ModuleForm({ audiences, initial, onDone, onCancel }) {
       </label>
       <label className="block">
         <span className="text-[14px] font-semibold">Who it is for</span>
-        <select className="input mt-1" value={d.audience} onChange={(e) => setD({ ...d, audience: e.target.value })}>
+        <select
+          className="input mt-1"
+          value={d.volunteer_role ? "volunteers" : d.audience}
+          disabled={Boolean(d.volunteer_role)}
+          onChange={(e) => setD({ ...d, audience: e.target.value, volunteer_role: e.target.value === "volunteers" ? d.volunteer_role : "" })}
+        >
           {audiences.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
         </select>
       </label>
+      {roles.length > 0 && (
+        <label className="block">
+          <span className="text-[14px] font-semibold">Volunteer role</span>
+          <select className="input mt-1" value={d.volunteer_role} onChange={(e) => setD({ ...d, volunteer_role: e.target.value, audience: e.target.value ? "volunteers" : d.audience })}>
+            <option value="">Every volunteer</option>
+            {roles.map((r) => <option key={r.value} value={r.value}>{r.label} only</option>)}
+          </select>
+          <span className="mt-1 block text-[13px] text-ink-muted">
+            With a role chosen, only volunteers who signed up for that role see this lesson (a polling unit agent never sees the canvassers&apos; lesson). Coordinators see every role&apos;s lesson.
+          </span>
+        </label>
+      )}
       {error && <p role="alert" className="text-[14px] font-medium text-danger">{error}</p>}
       <div className="flex gap-2">
         <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>{busy && <Loader2 aria-hidden className="size-4 animate-spin" />} {initial ? "Save changes" : "Add lesson"}</button>
@@ -92,20 +111,22 @@ function ModuleForm({ audiences, initial, onDone, onCancel }) {
   );
 }
 
-function ModuleRow({ m, n, languages, audiences, report, questions }) {
+function ModuleRow({ m, n, languages, audiences, roles, report, questions }) {
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(null);
   const [editingQuestions, setEditingQuestions] = useState(false);
   const { run, busy, error } = useAction();
   const byLang = Object.fromEntries(m.videos.map((v) => [v.language, v]));
 
-  if (editing) return <li><ModuleForm audiences={audiences} initial={m} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} /></li>;
+  if (editing) return <li><ModuleForm audiences={audiences} roles={roles} initial={m} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} /></li>;
 
   return (
     <li className="card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[12px] font-bold uppercase tracking-wider text-brand-700">Lesson {n} · {audiences.find((a) => a.value === m.audience)?.label}</p>
+          <p className="text-[12px] font-bold uppercase tracking-wider text-brand-700">Lesson {n} · {m.volunteer_role
+            ? `${roles.find((r) => r.value === m.volunteer_role)?.label ?? m.volunteer_role} volunteers only`
+            : audiences.find((a) => a.value === m.audience)?.label}</p>
           <h2 className="mt-0.5 text-[17px] font-bold leading-6">{m.title}</h2>
           {m.description && <p className="mt-1 line-clamp-3 whitespace-pre-line text-[14px] text-ink-muted">{m.description}</p>}
         </div>

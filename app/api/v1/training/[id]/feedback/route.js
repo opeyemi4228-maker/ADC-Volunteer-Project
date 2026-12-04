@@ -1,7 +1,7 @@
 import { one } from "@/lib/db";
 import { getViewer, clientIp } from "@/lib/auth";
 import { audit } from "@/lib/audit";
-import { audiencesFor, submitFeedback } from "@/lib/training";
+import { canSeeModule, submitFeedback } from "@/lib/training";
 import { ok, fail, body } from "@/lib/http";
 
 /**
@@ -13,8 +13,8 @@ export async function POST(request, { params }) {
   const viewer = await getViewer();
   if (!viewer) return fail(401, "Sign in to continue.");
   const { id } = await params;
-  const m = await one("SELECT audience FROM training_modules WHERE id = :id", { id });
-  if (!m || !audiencesFor(viewer).includes(m.audience)) return fail(404, "Training not found.");
+  const m = await one("SELECT audience, volunteer_role FROM training_modules WHERE id = :id", { id });
+  if (!(await canSeeModule(viewer, m))) return fail(404, "Training not found.");
   const d = await body(request);
   const out = await submitFeedback(viewer, id, String(d.language ?? ""), d.answers);
   if (out.error) return fail(out.answered ? 409 : 422, out.error, { errors: out.errors, answered: out.answered });

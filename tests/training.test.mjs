@@ -200,3 +200,40 @@ test("feedback is answered once per lesson, in any language, and counted across 
   // Both chose option 0 ("Yes" / "Bẹ́ẹ̀ni"), answered in different languages.
   assert.deepEqual(r.responses.map((a) => a.answers["q-ready-0001"]), [0, 0]);
 });
+
+test("volunteers see only the lessons for the roles they signed up for", async () => {
+  const signUp = async (roles, phone) => volunteerViewer(await reg.createVolunteer({
+    about: { first_name: "Role", surname: "Test", gender: "female", dob: "1992-01-01" },
+    vote: { state: "FCT", lga: "FCT-002", ward: "FCT-002-09", pu: "", pu_unknown: true, pvc: "yes" },
+    help: { roles, languages: ["english"], availability: "weekends", smartphone: "yes", channel: "whatsapp" },
+    consent: { accurate: true, data: true },
+  }, { phone }));
+  const agent = await signUp(["pu_agent"], "+2348091112301");
+  const both = await signUp(["pu_agent", "canvasser"], "+2348091112302");
+
+  for (const [id, role] of [["r-pu", "pu_agent"], ["r-door", "canvasser"]]) {
+    const t = training.moduleTarget({ audience: "all", volunteer_role: role });
+    assert.equal(t.audience, "volunteers");
+    await db.run("INSERT INTO training_modules (id, title, audience, volunteer_role) VALUES (:id, :t, :a, :r)", { id, t: `Lesson ${role}`, a: t.audience, r: t.volunteer_role });
+    await db.run("INSERT INTO training_videos (id, module_id, language, kind, external_url) VALUES (:id, :m, 'english', 'link', 'https://youtu.be/abcdefghijk')", { id: `${id}-en`, m: id });
+  }
+  const titles = async (v) => (await training.trainingFor(v)).modules.map((m) => m.title).filter((t) => t.startsWith("Lesson "));
+
+  assert.deepEqual(await titles(agent), ["Lesson pu_agent"]);
+  assert.equal(await training.videoFor(agent, "r-door-en"), null);
+  assert.ok(await training.videoFor(agent, "r-pu-en"));
+  assert.equal(await training.canSeeModule(agent, { audience: "volunteers", volunteer_role: "canvasser" }), false);
+
+  assert.deepEqual((await titles(both)).sort(), ["Lesson canvasser", "Lesson pu_agent"]);
+  // The mobiliser signed up earlier sees neither; lessons with no role still reach them.
+  await training.setViewerLanguages(opeyemi, ["english"]);
+  assert.deepEqual(await titles(opeyemi), []);
+  assert.ok((await training.trainingFor(opeyemi)).modules.some((m) => m.title === "Polling unit basics"));
+  // Coordinators see every role's lesson (in their languages), but not other volunteers' lessons; the Super Admin manages them all.
+  assert.deepEqual((await titles(coordinator)).sort(), ["Lesson canvasser", "Lesson pu_agent"]);
+  assert.ok(await training.videoFor(coordinator, "r-door-en"));
+  assert.ok(await training.canSeeModule(coordinator, { audience: "volunteers", volunteer_role: "canvasser" }));
+  assert.equal(await training.canSeeModule(coordinator, { audience: "volunteers", volunteer_role: null }), false);
+  assert.ok(await training.videoFor(superAdmin, "r-door-en"));
+  assert.ok(training.moduleErrors({ title: "x", volunteer_role: "astronaut" }).volunteer_role);
+});
