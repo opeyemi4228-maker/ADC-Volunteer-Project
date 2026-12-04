@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  ArrowDown, ArrowRight, ArrowUpRight, Phone, MapPin, ListChecks, Vote, ClipboardCheck, Megaphone, DoorOpen, Smartphone, Truck,
+  ArrowRight, ArrowUpRight, Phone, MapPin, ListChecks, Vote, ClipboardCheck, Megaphone, DoorOpen, Smartphone, Truck,
   CalendarDays, Scale, Stethoscope, Laptop, ShieldCheck, HandCoins, Check, BadgeCheck, Landmark, GraduationCap, Award, UsersRound,
 } from "lucide-react";
 
@@ -50,19 +50,20 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* ── Hero: an inset panel. Left, the promise and the three steps; right, the live map and what you get. ── */}
+      {/* ── Hero: one promise, three short steps, one action; the live map beside it.
+            The details (steps, benefits) live in the sections right below, not here. ── */}
       <section className="page-inset overflow-x-clip">
         <div className="relative isolate overflow-hidden rounded-3xl bg-brand-950 text-white ring-1 ring-white/5 sm:rounded-[28px]">
           {/* Light: a green glow behind the map, a warm hint behind the headline, a fine dot grid for texture. */}
           <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
-            <div className="absolute inset-0 bg-[radial-gradient(55%_70%_at_82%_42%,rgb(18_166_80/0.26),transparent_70%)]" />
-            <div className="absolute inset-0 bg-[radial-gradient(40%_45%_at_8%_0%,rgb(244_115_33/0.10),transparent_70%)]" />
-            <div className="absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.07)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(70%_70%_at_50%_40%,black,transparent)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(55%_70%_at_82%_45%,rgb(18_166_80/0.24),transparent_70%)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(40%_45%_at_8%_0%,rgb(244_115_33/0.09),transparent_70%)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.06)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(70%_70%_at_50%_40%,black,transparent)]" />
             <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
           </div>
 
-          <div className="container-page relative grid min-w-0 items-center gap-10 py-10 max-sm:px-5 sm:py-14 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-12 lg:py-12 xl:gap-16 xl:py-16">
-            <div className="min-w-0 max-w-[36rem] animate-fade-up lg:max-w-[39rem]">
+          <div className="container-page relative grid min-w-0 items-center gap-12 py-12 max-sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14 lg:py-20 xl:gap-20 xl:py-24">
+            <div className="min-w-0 max-w-[36rem] animate-fade-up">
               <p className="inline-flex max-w-full items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.06] py-1.5 pl-2.5 pr-3.5 text-[12.5px] font-medium text-white/85 sm:text-[13px]">
                 <span className="relative flex size-2 shrink-0">
                   <span className="live-dot absolute inset-0 rounded-full bg-brand-300" />
@@ -73,54 +74,43 @@ export default async function HomePage() {
                   : t("Registration is open in all 36 states and the FCT")}
               </p>
 
-              <h1 className="mt-5 text-[clamp(2.15rem,10vw,2.75rem)] font-bold leading-[1.04] tracking-[-0.035em] text-balance sm:mt-6 sm:text-[3.5rem] lg:mt-5 lg:text-[3.1rem] xl:text-[3.6rem]">
+              <h1 className="mt-6 text-[clamp(2.25rem,10.5vw,2.9rem)] font-bold leading-[1.03] tracking-[-0.035em] text-balance sm:text-[3.6rem] lg:text-[3.4rem] xl:text-[4rem]">
                 {t("Nigeria is organising, ward by ward.")}
               </h1>
 
-              {/* The three steps, spelt out where everyone looks first: a numbered path, not three boxes. */}
-              <ol aria-label={t("How it works")} className="mt-7 grid gap-5 sm:mt-8 lg:mt-7 lg:gap-4">
-                {[
-                  { title: t("Join as a volunteer"), text: t("Register in about 3 minutes, linked to your ward and polling unit.") },
-                  { title: t("Submit your account details"), text: t("Give the bank account in your own name when you register, or add it later from your dashboard.") },
-                  { title: t("Be certified"), text: t("Once verified, download your certificate and ID card with your photo.") },
-                ].map((s, i, all) => (
-                  <li key={s.title} className="relative flex gap-4">
-                    {i < all.length - 1 && (
-                      <span className="absolute left-[17px] top-10 -bottom-4 w-px lg:-bottom-3 bg-gradient-to-b from-accent-500/60 to-white/10" aria-hidden />
-                    )}
-                    <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-accent-500 text-[15px] font-bold text-ink shadow-[0_0_0_5px_rgb(244_115_33/0.14)]" aria-hidden>
-                      {i + 1}
-                    </span>
-                    <span className="min-w-0 pt-1">
-                      <span className="block text-[16.5px] font-bold leading-snug text-white sm:text-[17px]">
-                        <span className="sr-only">{t("Step {n}:", { n: i + 1 })} </span>{s.title}
-                      </span>
-                      <span className="mt-1 block text-pretty text-[14.5px] leading-[1.55] text-white/70 sm:text-[15px]">{s.text}</span>
+              {/* The three steps at a glance; "How it works" below explains each one. */}
+              <ol aria-label={t("How it works")} className="mt-8 grid gap-3.5">
+                {[t("Join as a volunteer"), t("Submit your account details"), t("Be certified")].map((title, i, all) => (
+                  <li key={title} className="relative flex items-center gap-3.5">
+                    {i < all.length - 1 && <span className="absolute left-[13.5px] top-7 h-3.5 w-px bg-white/20" aria-hidden />}
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-500 text-[13px] font-bold text-ink" aria-hidden>{i + 1}</span>
+                    <span className="text-[16px] font-semibold leading-snug text-white sm:text-[17px]">
+                      <span className="sr-only">{t("Step {n}:", { n: i + 1 })} </span>{title}
                     </span>
                   </li>
                 ))}
               </ol>
 
-              <div className="mt-8 flex flex-col items-stretch gap-3 sm:mt-9 lg:mt-8 sm:flex-row sm:items-center sm:gap-x-7">
+              <div className="mt-9 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-x-7">
                 <Link href="/volunteer" className="btn btn-lg group w-full justify-center bg-accent-500 text-ink shadow-[0_14px_30px_-12px_rgb(244_115_33/0.75)] hover:bg-[#ff8a3d] sm:w-auto">
                   {t("Join as a volunteer")}
                   <ArrowRight aria-hidden className="size-5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
                 </Link>
-                <Link href="/#ways-to-help" className="max-sm:hidden inline-flex min-h-11 items-center text-[16px] font-semibold text-white underline decoration-white/35 underline-offset-[6px] hover:decoration-white">
-                  {t("See the ways to help")}
+                <Link href="/#how-it-works" className="max-sm:hidden inline-flex min-h-11 items-center text-[16px] font-semibold text-white underline decoration-white/35 underline-offset-[6px] hover:decoration-white">
+                  {t("How it works")}
                 </Link>
               </div>
 
-              <ul className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-[13.5px] text-white/70 sm:justify-start sm:text-[14px]">
+              <p className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[13.5px] text-white/65 sm:justify-start">
                 {[t("Free"), t("About 3 minutes"), t("Works on any phone")].map((x) => (
-                  <li key={x} className="flex items-center gap-1.5 whitespace-nowrap">
+                  <span key={x} className="flex items-center gap-1.5 whitespace-nowrap">
                     <Check aria-hidden className="size-3.5 text-brand-300" strokeWidth={3} />
                     {x}
-                  </li>
+                  </span>
                 ))}
-              </ul>
+              </p>
 
-              <p className="mt-6 border-t border-white/10 pt-5 text-center text-[14px] text-white/65 sm:text-left">
+              <p className="mt-8 text-center text-[14px] text-white/60 sm:text-left">
                 {viewer ? (
                   <>
                     {t("Welcome back, {name}.", { name: viewer.name.split(" ")[0] })}{" "}
@@ -146,55 +136,30 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <div className="mx-auto w-full min-w-0 max-w-[30rem] sm:max-w-[34rem] lg:ml-auto lg:mr-0 lg:max-w-[36rem]">
-              <figure className="relative">
-                <DotMap
-                  byState={d.byState}
-                  recentByState={d.momentum.recentByState}
-                  label={t("Map of Nigeria: states light up by verified volunteers; pulses mark the most sign-ups this week")}
-                  className="h-auto w-full drop-shadow-[0_0_30px_rgb(18_166_80/0.25)]"
-                />
-                <figcaption className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-[12.5px] text-white/60">
-                  {!showCount ? (
-                    <span>{t("Every state is open. Yours could light up first.")}</span>
-                  ) : (
-                    <>
-                      <span className="flex items-center gap-2">
-                        <span className="h-1.5 w-10 rounded-full bg-gradient-to-r from-brand-400 to-brand-100" aria-hidden />
-                        {t("Verified volunteers")}
-                      </span>
-                      <span className="flex items-center gap-2">
-                        <span className="size-2 rounded-full bg-accent-500" aria-hidden />
-                        {t("Most sign-ups this week")}
-                      </span>
-                    </>
-                  )}
-                </figcaption>
-              </figure>
-
-              {/* The benefits, on screen the moment the page opens (the full cards follow the hero). */}
-              <div className="mt-6 rounded-2xl border border-white/12 bg-white/[0.06] p-4 shadow-[0_24px_60px_-30px_rgb(0_0_0/0.6)] backdrop-blur-md sm:p-5">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-brand-300">{t("What you get")}</p>
-                  <Link href="/#benefits" className="inline-flex min-h-8 shrink-0 items-center gap-1 text-[13px] font-semibold text-white/75 hover:text-white">
-                    {t("Details")} <ArrowDown aria-hidden className="size-3.5" />
-                  </Link>
-                </div>
-                <ul className="mt-3.5 grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 sm:gap-x-5">
-                  {VOLUNTEER_BENEFITS.map((b) => {
-                    const Icon = BENEFIT_ICONS[b.key];
-                    return (
-                      <li key={b.key} className="flex items-center gap-3 text-[14px] font-semibold leading-snug text-white sm:text-[14.5px]">
-                        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-300/15 text-brand-300 ring-1 ring-brand-300/25">
-                          <Icon aria-hidden className="size-[18px]" strokeWidth={2.2} />
-                        </span>
-                        {t(b.short)}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            </div>
+            <figure className="relative mx-auto w-full min-w-0 max-w-[28rem] sm:max-w-[34rem] lg:ml-auto lg:mr-0 lg:max-w-[38rem]">
+              <DotMap
+                byState={d.byState}
+                recentByState={d.momentum.recentByState}
+                label={t("Map of Nigeria: states light up by verified volunteers; pulses mark the most sign-ups this week")}
+                className="h-auto w-full drop-shadow-[0_0_30px_rgb(18_166_80/0.25)]"
+              />
+              <figcaption className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-[12.5px] text-white/60">
+                {!showCount ? (
+                  <span>{t("Every state is open. Yours could light up first.")}</span>
+                ) : (
+                  <>
+                    <span className="flex items-center gap-2">
+                      <span className="h-1.5 w-10 rounded-full bg-gradient-to-r from-brand-400 to-brand-100" aria-hidden />
+                      {t("Verified volunteers")}
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <span className="size-2 rounded-full bg-accent-500" aria-hidden />
+                      {t("Most sign-ups this week")}
+                    </span>
+                  </>
+                )}
+              </figcaption>
+            </figure>
           </div>
         </div>
       </section>
@@ -258,29 +223,29 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* ── How it works: what happens after "Join", in three steps ─────────── */}
-      <section className="container-page reveal pt-24 sm:pt-32">
+      {/* ── How it works: the hero's three steps, each explained ───────────── */}
+      <section id="how-it-works" aria-labelledby="how-title" className="container-page reveal scroll-mt-24 pt-24 sm:pt-32">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <h2 className="max-w-2xl text-[2rem] font-bold leading-[1.1] tracking-[-0.03em] text-balance sm:text-[2.75rem]">{t("How it works")}</h2>
-          <p className="max-w-sm text-[16px] leading-[1.6] text-ink-muted">{t("From sign-up to your first task, here is what to expect.")}</p>
+          <h2 id="how-title" className="max-w-2xl text-[2rem] font-bold leading-[1.1] tracking-[-0.03em] text-balance sm:text-[2.75rem]">{t("How it works")}</h2>
+          <p className="max-w-sm text-[16px] leading-[1.6] text-ink-muted">{t("From sign-up to your certificate, here is what to expect.")}</p>
         </div>
         <ol className="mt-10 grid gap-px overflow-hidden rounded-3xl bg-line ring-1 ring-line md:grid-cols-3">
           {[
-            [ClipboardCheck, t("Register in about 3 minutes"), t("Choose up to three ways to help, tell us where you vote, and create a password.")],
-            [Phone, t("A coordinator confirms you"), t("Your ward coordinator calls to check your details, usually within 7 days. We let you know by SMS.")],
-            [BadgeCheck, t("Get your ID card and certificate"), t("Sign in to download your volunteer ID card and certificate, and hear about tasks near you.")],
+            [ClipboardCheck, t("Join as a volunteer"), t("Choose up to three ways to help and tell us where you vote. It takes about 3 minutes.")],
+            [Landmark, t("Submit your account details"), t("Give the bank account in your own name when you register, or add it later from your dashboard.")],
+            [BadgeCheck, t("Be certified"), t("Your ward coordinator checks your details, usually within 7 days, and we tell you by SMS. Then download your certificate and ID card with your photo.")],
           ].map(([Icon, title, body], i) => (
             <li key={title} className="relative flex items-start gap-5 bg-white p-6 sm:p-8 md:flex-col md:gap-0">
-              <span className="flex shrink-0 items-center gap-3 md:justify-between">
-                <span className="grid size-12 place-items-center rounded-full bg-brand-700 text-white">
+              <span className="flex shrink-0 items-center gap-3 md:w-full md:justify-between">
+                <span className="grid size-12 place-items-center rounded-full bg-brand-700 text-white shadow-[0_8px_18px_-8px_rgb(10_115_56/0.8)]">
                   <Icon aria-hidden className="size-6" strokeWidth={2} />
                 </span>
-                <span className="num hidden text-[44px] font-bold leading-none tracking-tight text-line md:block" aria-hidden>0{i + 1}</span>
+                <span className="num hidden text-[44px] font-bold leading-none tracking-tight text-brand-100 md:block" aria-hidden>0{i + 1}</span>
               </span>
               <span className="min-w-0 md:mt-6">
                 <span className="text-[13px] font-semibold uppercase tracking-[0.12em] text-brand-700">{t("Step {n}", { n: i + 1 })}</span>
-                <span className="mt-1 block text-[1.25rem] font-bold leading-tight tracking-[-0.02em]">{title}</span>
-                <span className="mt-2 block text-[15px] leading-[1.65] text-ink-muted">{body}</span>
+                <span className="mt-1 block text-[1.25rem] font-bold leading-tight tracking-[-0.02em] text-ink">{title}</span>
+                <span className="mt-2 block text-[15.5px] leading-[1.65] text-ink-muted">{body}</span>
               </span>
             </li>
           ))}

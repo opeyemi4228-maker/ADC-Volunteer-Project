@@ -232,7 +232,9 @@ body {
     .reveal {
       animation: reveal linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 40%;
+      /* Fully shown once the top is 160px into view, however tall the section:
+         a percentage of a tall section left it faded while being read. */
+      animation-range: entry 0px entry 160px;
     }
   }
 }
