@@ -8,7 +8,7 @@ import { getT } from "@/lib/i18n/server";
 import { getViewer } from "@/lib/auth";
 import { all, scalar } from "@/lib/db";
 import { publicMomentum } from "@/lib/queries";
-import { memo } from "@/lib/memo";
+import { shared } from "@/lib/shared-cache";
 import { fmt } from "@/components/ui";
 import { VOLUNTEER_ROLES } from "@/lib/options";
 import { VOLUNTEER_BENEFITS } from "@/lib/benefits";
@@ -16,8 +16,8 @@ import DotMap from "@/components/site/DotMap";
 import AreaFinder from "./AreaFinder";
 import { SIGN_IN_OPEN } from "@/lib/features";
 
-// Counts, map and momentum are worked out at most once a minute per server and
-// shared by every visitor (lib/memo.js), so traffic spikes never reach the database.
+// Counts, map and momentum are worked out once a minute for every server
+// together (lib/shared-cache.js), so traffic spikes never reach the database.
 export const dynamic = "force-dynamic";
 
 const FAQ = [
@@ -28,7 +28,7 @@ const FAQ = [
   ["Can I register without data or a smartphone?", "Yes. Dial the USSD code on any phone, or ask your ward coordinator or a field agent to register you."],
 ];
 
-const data = () => memo("home", 60_000, homeData);
+const data = () => shared("home", 60_000, homeData);
 
 async function homeData() {
   const byState = await all("SELECT vote_state_code AS code, COUNT(*) AS n FROM volunteers WHERE status = 'verified' GROUP BY vote_state_code");

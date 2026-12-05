@@ -1,7 +1,7 @@
 import { all } from "@/lib/db";
 import { areaTypeOf, areaName, childAreas, stateList } from "@/lib/geo";
 import { ok, fail } from "@/lib/http";
-import { memo } from "@/lib/memo";
+import { shared } from "@/lib/shared-cache";
 
 /**
  * GET /api/v1/area-counts?code=           -> every state
@@ -42,8 +42,8 @@ export async function GET(request) {
   if (type !== "national" && areaName(code) === code) return fail(404, "Unknown area.");
 
   const c = COLS[type];
-  // Same for every visitor: worked out at most every 5 minutes per area and server.
-  const [volunteers, pus] = await memo(`area-counts:${code || "NG"}`, 300_000, () => Promise.all([
+  // Same for every visitor: worked out at most every 5 minutes per area, for all servers together.
+  const [volunteers, pus] = await shared(`area-counts:${code || "NG"}`, 300_000, () => Promise.all([
     counts(c.volunteer, c.where?.[1], code),
     counts(c.volunteer, c.where?.[1], code, "COUNT(DISTINCT vote_pu_code)"),
   ]));

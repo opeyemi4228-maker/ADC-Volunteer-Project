@@ -18,6 +18,7 @@ const STATUS = {
   sent: { label: "Sent", icon: CheckCircle2, cls: "bg-success-bg text-success border-success/25" },
   done: { label: "Completed", icon: CheckCircle2, cls: "bg-success-bg text-success border-success/25" },
   pending: { label: "Pending verification", icon: Clock, cls: "bg-warning-bg text-warning border-warning/25" },
+  sending: { label: "Sending", icon: Clock, cls: "bg-info-bg text-info border-info/25" },
   awaiting_approval: { label: "Awaiting approval", icon: Clock, cls: "bg-warning-bg text-warning border-warning/25" },
   info_requested: { label: "More info requested", icon: CircleHelp, cls: "bg-info-bg text-info border-info/25" },
   open: { label: "Open", icon: Clock, cls: "bg-info-bg text-info border-info/25" },

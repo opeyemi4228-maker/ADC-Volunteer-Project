@@ -122,6 +122,35 @@ up to 25 stale uploads and processes up to 100 queued object deletions per run.
 Failed object deletions remain queued for retry. Monitor the queue and cron logs;
 increase execution frequency/capacity if demand exceeds those bounds.
 
+## Running at 10 million volunteers
+
+What keeps the site fast when the volunteers table is in the millions:
+
+- **Shared figures** (`lib/shared-cache.js`, table `shared_cache`). Counts over
+  the whole table (home page, area finder, dashboard, coverage map, directory
+  totals, the waiting counts in the workspace menu) are worked out by one
+  server and stored for all of them: public figures every 1–5 minutes,
+  dashboard figures every minute, directory totals every 20 seconds. While
+  one server refreshes a figure, the others serve the stored one, so a crowd
+  never piles onto the database. Lists of records are always live.
+- **Indexes for the busy queries** (migration `0010_built_for_scale`): area +
+  newest-first for coordinator lists, trigram indexes for name search, a
+  partial index for verified-volunteer counts, ward + date of birth for the
+  duplicate check on registration.
+- **Bulk messages in workers** (`lib/messages.js`). Sending to an audience
+  queues the recipients and answers at once; workers then send in batches of
+  200, `MESSAGE_PARALLEL` (default 20) at a time, each for up to about 4½
+  minutes, handing over to a fresh request (`/api/v1/messages/dispatch`, needs
+  `SITE_URL` and `CRON_SECRET`) until everyone has it. A crashed batch is
+  resent after 10 minutes; the nightly maintenance run restarts any message
+  still sending. Watch the gateway's rate limit before raising
+  `MESSAGE_PARALLEL`.
+- **Connections** go through Neon's pooler (`APP_DATABASE_URL` with
+  `-pooler` in the host); `DB_POOL_MAX` (default 10) is per server.
+
+Before a big launch: scale the Neon compute up (autoscaling max 4+ CU),
+and check `npm run sms:check` shows enough KudiSMS credit for the audience.
+
 ## Launch smoke test
 
 Use synthetic records in preview first:

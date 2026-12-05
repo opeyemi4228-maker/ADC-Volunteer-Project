@@ -69,7 +69,7 @@ export default function Composer({ areas, groups }) {
       <h2 className="h-section">New message</h2>
       {result && (
         <p role="status" className="rounded-lg bg-success-bg p-3 text-[15px] text-success">
-          {result.status === "sent" ? `Sent to ${fmt(result.count)} people.` : `Saved. It goes out to ${fmt(result.count)} people once a second person approves it.`}
+          {result.status === "sending" || result.status === "sent" ? `Sending to ${fmt(result.count)} people. Large audiences take a while; the status below changes to Sent when it's done.` : `Saved. It goes out to ${fmt(result.count)} people once a second person approves it.`}
         </p>
       )}
       <fieldset>

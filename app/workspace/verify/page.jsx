@@ -5,7 +5,7 @@ import { AlertTriangle, Phone, Images, Clock, ShieldCheck } from "lucide-react";
 import { requireViewer } from "@/lib/guard";
 import { all, scalar } from "@/lib/db";
 import { open } from "@/lib/crypto";
-import { groupRows, volunteerRows } from "@/lib/workspace-data";
+import { groupRows, volunteerRows, countOf } from "@/lib/workspace-data";
 import { scopeSql } from "@/lib/scope";
 import { areaName } from "@/lib/geo";
 import { ageOn, formatPhone } from "@/lib/validate";
@@ -58,7 +58,7 @@ export default async function VerifyPage({ searchParams }) {
   const page = Number(sp.page) || 1;
 
   const vs = scopeSql(viewer, "volunteer");
-  const volCount = await scalar(`SELECT COUNT(*) FROM volunteers WHERE status IN ('pending','info_requested') AND ${vs.sql}`, vs.params);
+  const volCount = await countOf("waiting-volunteers", `SELECT COUNT(*) FROM volunteers WHERE status IN ('pending','info_requested') AND ${vs.sql}`, vs.params);
 
   const list = tab === "groups" ? await groupRows(viewer, { queue: 1, page, area: sp.area }) : await volunteerRows(viewer, { queue: 1, page, area: sp.area, flagged: sp.flagged });
   const ids = list.rows.map((r) => r.id);

@@ -1,8 +1,12 @@
+import { after } from "next/server";
+
 import { clientIp } from "@/lib/auth";
 import { run } from "@/lib/db";
-import { approveMessage } from "@/lib/messages";
+import { approveMessage, dispatch } from "@/lib/messages";
 import { audit } from "@/lib/audit";
 import { ok, fail, body, requirePower } from "@/lib/http";
+
+export const maxDuration = 300;
 
 export async function POST(request, { params }) {
   const { viewer, denied } = await requirePower("approve_messages");
@@ -17,5 +21,6 @@ export async function POST(request, { params }) {
   const r = await approveMessage(viewer, id);
   if (r.error) return fail(422, r.error);
   await audit(viewer, "message_approved", "message", id, null, await clientIp());
+  after(() => dispatch(id));
   return ok(r);
 }

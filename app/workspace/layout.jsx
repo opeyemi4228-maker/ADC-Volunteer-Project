@@ -8,6 +8,7 @@ import { scopeSql, homeArea } from "@/lib/scope";
 import { areaName } from "@/lib/geo";
 import { ROLE_LABELS, SUPERVISING_BODY, DIRECTORATES, labelOf } from "@/lib/options";
 import { volunteerContext, tasksFor } from "@/lib/volunteer-portal";
+import { countOf } from "@/lib/workspace-data";
 import WorkspaceShell from "@/components/workspace/Shell";
 import { photoUrl } from "@/components/workspace/Avatar";
 import "./workspace.css";
@@ -45,11 +46,12 @@ export default async function WorkspaceLayout({ children }) {
     areaLabel = me?.public_id ?? "";
     photo = me?.photo_thumb_key ? photoUrl(me.id, me.photo_updated_at) : null;
   } else {
-    // The Super Admin's waiting counts, fetched together.
+    // The Super Admin's waiting counts, fetched together. They show on every
+    // workspace page, so the big ones are shared counts (refreshed every 20 s).
     const [verify, media, activities, exports, messages] = await Promise.all([
-      can("verify") ? scalar(`SELECT COUNT(*) FROM volunteers WHERE status IN ('pending','info_requested') AND ${v.sql}`, v.params) : 0,
-      can("moderate_media") ? scalar(`SELECT COUNT(*) FROM media_items WHERE moderation_status = 'pending' AND ${m.sql}`, m.params) : 0,
-      can("moderate_media") ? scalar(`SELECT COUNT(*) FROM activities WHERE review_status = 'submitted' AND ${a.sql}`, a.params) : 0,
+      can("verify") ? countOf("waiting-volunteers", `SELECT COUNT(*) FROM volunteers WHERE status IN ('pending','info_requested') AND ${v.sql}`, v.params) : 0,
+      can("moderate_media") ? countOf("waiting-media", `SELECT COUNT(*) FROM media_items WHERE moderation_status = 'pending' AND ${m.sql}`, m.params) : 0,
+      can("moderate_media") ? countOf("waiting-activities", `SELECT COUNT(*) FROM activities WHERE review_status = 'submitted' AND ${a.sql}`, a.params) : 0,
       can("approve_export") ? scalar("SELECT COUNT(*) FROM exports WHERE status = 'awaiting_approval'") : 0,
       can("approve_messages") ? scalar("SELECT COUNT(*) FROM messages WHERE status = 'awaiting_approval'") : 0,
     ]);
