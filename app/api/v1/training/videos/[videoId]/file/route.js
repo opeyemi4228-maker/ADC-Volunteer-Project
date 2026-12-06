@@ -34,5 +34,7 @@ export async function GET(request, { params }) {
     await recordDownload(viewer, v);
     await audit(viewer, "training_downloaded", "training", v.module_id, { language: v.language }, await clientIp());
   }
-  return objectResponse(v.storage_key, request, headers);
+  // The signed link lasts 3 hours, so pausing or skipping ahead in a lesson
+  // never meets an expired link (the player also fetches a fresh one if it does).
+  return objectResponse(v.storage_key, request, headers, { expiresIn: 3 * 3600 });
 }

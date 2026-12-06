@@ -144,10 +144,24 @@ export default function TrainingPlayer({ moduleId, videos, title, questions = []
 /* ── Players ───────────────────────────────────────────────────────────── */
 
 function UploadedVideo({ v, title, tracker, onStart, onEnded }) {
+  // A dropped connection or an expired storage link stops a video mid-lesson.
+  // Fetch a fresh link and carry on from the same second, a few times at most.
+  const [attempt, setAttempt] = useState(0);
+  const resumeAt = useRef(0);
+  const recover = (e) => {
+    const el = e.currentTarget;
+    if (attempt >= 3 || !el.error || el.error.code === 4 /* format not supported: retrying won't help */) return;
+    resumeAt.current = el.currentTime || resumeAt.current;
+    setAttempt((n) => n + 1);
+  };
   return (
     // eslint-disable-next-line jsx-a11y/media-has-caption
     <video
-      src={`/api/v1/training/videos/${v.id}/file`}
+      key={attempt}
+      src={`/api/v1/training/videos/${v.id}/file${attempt ? `?retry=${attempt}` : ""}`}
+      autoPlay={attempt > 0}
+      onLoadedMetadata={(e) => { if (attempt && resumeAt.current) e.currentTarget.currentTime = resumeAt.current; }}
+      onError={recover}
       controls
       preload="metadata"
       playsInline
