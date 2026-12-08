@@ -92,13 +92,13 @@ function YourData() {
     <Card className="p-5 sm:p-6">
       <h2 className="h-section">{t("Your data")}</h2>
       <p className="mt-1 text-[15px] text-ink-muted">
-        {t("You can get a copy of everything we hold about this number, or ask us to delete it.")}{" "}
+        {t("Get a copy of everything we hold about this number as a PDF you can open, print or keep, or ask us to delete it.")}{" "}
         <Link href="/privacy" className="link">{t("Privacy notice")}</Link>
       </p>
       <div className="mt-4 flex flex-wrap gap-3">
         <a href="/api/v1/me/data" download className="btn btn-secondary btn-sm">
           <Download aria-hidden className="size-4" />
-          {t("Download my data")}
+          {t("Download my data (PDF)")}
         </a>
         {!open && !sent && (
           <button type="button" className="btn btn-ghost btn-sm text-danger" onClick={() => setOpen(true)}>

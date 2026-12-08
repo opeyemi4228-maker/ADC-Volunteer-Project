@@ -57,6 +57,8 @@ const VOLUNTEER_NAV = [
     { href: "/workspace#id-card-title", label: "My ID card", icon: IdCard, match: "never" },
     { href: "/workspace#certificate", label: "My certificate", icon: Award, match: "never" },
     { href: "/workspace#password", label: "Change password", icon: KeyRound, match: "never" },
+    // A PDF of everything held about them, with the ADC Volunteers logo: a file, not a page.
+    { href: "/api/v1/me/data", label: "Download my data", icon: FileDown, match: "never", download: true },
   ] },
 ];
 
@@ -122,10 +124,12 @@ export default function WorkspaceShell({ viewer, areaLabel, counts, electionOn, 
     const active = isActive(n);
     const Icon = n.icon;
     const count = n.count ? counts[n.count] : 0;
+    const Tag = n.download ? "a" : Link;
     return (
-      <Link
+      <Tag
         key={n.href}
         href={n.href}
+        download={n.download || undefined}
         aria-current={active ? "page" : undefined}
         title={rail ? t(n.label) : undefined}
         className={cx(
@@ -151,7 +155,7 @@ export default function WorkspaceShell({ viewer, areaLabel, counts, electionOn, 
             </span>
           )
         )}
-      </Link>
+      </Tag>
     );
   };
 
@@ -295,7 +299,7 @@ function CommandSearch({ items, canSearchVolunteers, t }) {
   const results = useMemo(() => {
     const term = q.trim().toLowerCase();
     const pages = items
-      .filter((n) => !term || t(n.label).toLowerCase().includes(term))
+      .filter((n) => !n.download && (!term || t(n.label).toLowerCase().includes(term)))
       .map((n) => ({ key: n.href, label: t(n.label), icon: n.icon, href: n.href, hint: t("Go to page") }));
     const people = canSearchVolunteers && term
       ? [{ key: "q", label: t("Search volunteers for “{q}”", { q: q.trim() }), icon: Search, href: `/workspace/volunteers?q=${encodeURIComponent(q.trim())}`, hint: t("Name, ID or phone") }]
