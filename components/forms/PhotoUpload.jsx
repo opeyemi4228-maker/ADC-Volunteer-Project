@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Camera, Check, ImagePlus, Loader2, RefreshCw, Trash2, UserRound } from "lucide-react";
 
 import { cx } from "@/components/ui";
 import { uploadFile } from "./upload";
 import { compressImage } from "@/components/workspace/compress";
 import { PROFILE_PHOTO_MAX_MB, PROFILE_PHOTO_TYPES } from "@/lib/options";
+import LiveCamera, { canUseLiveCamera } from "./LiveCamera";
 
 const MAX_BYTES = PROFILE_PHOTO_MAX_MB * 1024 * 1024;
 const MIN_SIDE = 240;
@@ -51,7 +53,14 @@ export default function PhotoUpload({ value, onChange, onBusy, onPreview, t, inv
   const [status, setStatus] = useState("");
   // Phones and tablets get a "Take a photo" button; computers get drag and drop.
   const [touch, setTouch] = useState(false);
-  useEffect(() => { try { setTouch(window.matchMedia("(pointer: coarse)").matches); } catch {} }, []);
+  // A live camera preview wherever the browser allows one (phones and
+  // computers alike); otherwise phones fall back to their own camera app.
+  const [liveOk, setLiveOk] = useState(false);
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    try { setTouch(window.matchMedia("(pointer: coarse)").matches); } catch {}
+    setLiveOk(canUseLiveCamera());
+  }, []);
 
   // A photo uploaded earlier in this registration (restored from the saved draft) is shown from the server.
   const src = local ?? (value ? `/api/v1/media/uploads/${encodeURIComponent(value)}?preview=1` : null);
@@ -102,6 +111,8 @@ export default function PhotoUpload({ value, onChange, onBusy, onPreview, t, inv
   }
 
   const pick = (input) => input.current?.click();
+  const openCamera = () => (liveOk ? setLive(true) : pick(camera));
+  const hasCamera = liveOk || touch;
   const ready = Boolean(value) && !busy;
   const pct = Math.round(progress * 100);
 
@@ -189,12 +200,12 @@ export default function PhotoUpload({ value, onChange, onBusy, onPreview, t, inv
         )}
 
         <div className="flex flex-wrap gap-2.5">
-          {touch && (
-            <button type="button" className={cx("btn", ready ? "btn-secondary" : "btn-primary")} disabled={busy} onClick={() => pick(camera)}>
+          {hasCamera && (
+            <button type="button" className={cx("btn", ready ? "btn-secondary" : "btn-primary")} disabled={busy} onClick={openCamera}>
               <Camera aria-hidden className="size-5" /> {ready ? t("Retake") : t("Take a photo")}
             </button>
           )}
-          <button type="button" className={cx("btn", ready || touch ? "btn-secondary" : "btn-primary")} disabled={busy} onClick={() => pick(gallery)}>
+          <button type="button" className={cx("btn", ready || hasCamera ? "btn-secondary" : "btn-primary")} disabled={busy} onClick={() => pick(gallery)}>
             {ready ? <RefreshCw aria-hidden className="size-5" /> : <ImagePlus aria-hidden className="size-5" />}
             {ready ? t("Choose another") : t("Choose from gallery")}
           </button>
@@ -212,6 +223,16 @@ export default function PhotoUpload({ value, onChange, onBusy, onPreview, t, inv
         <p className="sr-only" aria-live="polite">{status}</p>
       </div>
 
+      {live && createPortal(
+        <LiveCamera
+          t={t}
+          onPhoto={(file) => { setLive(false); take(file); }}
+          onClose={() => setLive(false)}
+          onFallbackCamera={touch ? () => { setLive(false); pick(camera); } : null}
+          onFallbackGallery={() => { setLive(false); pick(gallery); }}
+        />,
+        document.body,
+      )}
       <input ref={camera} type="file" accept="image/*" capture="user" hidden onChange={(e) => { take(e.target.files?.[0]); e.target.value = ""; }} />
       <input ref={gallery} type="file" accept={[...PROFILE_PHOTO_TYPES, ".heic", ".heif"].join(",")} hidden onChange={(e) => { take(e.target.files?.[0]); e.target.value = ""; }} />
     </div>
