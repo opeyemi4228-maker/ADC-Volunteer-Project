@@ -1,7 +1,8 @@
 /**
  * Creates (or updates) the national Super Admin in the production database.
  * Safe to run again: an existing account with that phone gets the new
- * password and the super_admin role, nothing else changes.
+ * password and the super_admin role (and the new name, if one is given);
+ * nothing else changes.
  *
  *   npm run admin:create -- <phone> <password> ["Display name"]
  *
@@ -12,7 +13,8 @@ import { connect, migrate } from "../lib/db.js";
 import { seal, blind, hashPassword, uuid } from "../lib/crypto.js";
 import { normalizePhone } from "../lib/validate.js";
 
-const [rawPhone, password, name = "ADC Supervising Body"] = process.argv.slice(2);
+const [rawPhone, password, givenName] = process.argv.slice(2);
+const name = givenName ?? "ADC Supervising Body";
 const phone = normalizePhone(rawPhone);
 if (!phone || !password) {
   console.error('Usage: npm run admin:create -- <phone> <password> ["Display name"]');
@@ -35,7 +37,8 @@ try {
   const { rows: [existing] } = await db.query("SELECT id FROM users WHERE phone_hash = $1", [blind(phone)]);
   const id = existing?.id ?? uuid();
   if (existing) {
-    await db.query("UPDATE users SET password_hash = $1, active = 1, name = $2 WHERE id = $3", [hashPassword(password), name, id]);
+    // An existing account keeps its name unless a new one is given.
+    await db.query("UPDATE users SET password_hash = $1, active = 1, name = COALESCE($2, name) WHERE id = $3", [hashPassword(password), givenName ?? null, id]);
   } else {
     await db.query(
       "INSERT INTO users (id, name, phone_enc, phone_hash, password_hash) VALUES ($1, $2, $3, $4, $5)",
@@ -49,7 +52,7 @@ try {
       [uuid(), id],
     );
   }
-  console.log(`${existing ? "Updated" : "Created"} Super Admin ${rawPhone} (${name}).`);
+  console.log(`${existing ? "Updated" : "Created"} Super Admin ${rawPhone}${existing && !givenName ? "" : ` (${name})`}.`);
 } finally {
   await db.end();
 }
