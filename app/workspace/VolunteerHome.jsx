@@ -277,7 +277,7 @@ export default async function VolunteerHome({ viewer, volunteerId }) {
             </dl>
             <div className="mt-5 space-y-2 border-t border-line pt-4">
               <p className="text-[13px] text-ink-muted">Need to change something? Tell your ward coordinator when they call.</p>
-              <p className="text-[13px] text-ink-muted">You sign in with a one-time code sent to your registered phone number. There's no password to remember.</p>
+              <p className="text-[13px] text-ink-muted">You sign in with your phone number and your 5-digit passcode. Forgot it? Choose “Forgot passcode” on the sign-in page and we'll text you a code to set a new one.</p>
             </div>
           </Panel>
 

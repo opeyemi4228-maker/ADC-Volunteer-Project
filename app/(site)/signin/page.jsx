@@ -15,7 +15,7 @@ export default async function SignInPage({ searchParams }) {
   const demo = process.env.NODE_ENV !== "production" && process.env.SEED_DEMO === "1" ? { password: DEMO_PASSWORD, accounts: demoAccounts() } : null;
   return (
     <>
-      <PageIntro title={t("Sign in")} lead={t("For campaign coordinators. Sign in with your phone number or email and password, then confirm the code sent to your phone.")} />
+      <PageIntro title={t("Sign in")} lead={t("For campaign coordinators and the Super Admin. Sign in with your phone number or email and your password.")} />
       <div className="container-page [&>*]:max-w-lg">
         <SignInForm demo={demo} initialLogin={String((await searchParams).login ?? "").slice(0, 120)} />
       </div>

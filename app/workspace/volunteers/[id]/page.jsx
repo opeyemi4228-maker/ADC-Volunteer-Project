@@ -8,6 +8,7 @@ import { getVolunteer } from "@/lib/workspace-data";
 import { audit } from "@/lib/audit";
 import { ageOn } from "@/lib/validate";
 import { METHODS } from "@/lib/verify";
+import { AREA_METHODS } from "@/lib/area-verify";
 import { VOLUNTEER_ROLES, LANGUAGES, AVAILABILITY, CONTACT_CHANNEL_LABELS, PVC_STATUS, GENDERS, ACTIVITY_TYPES, labelOf } from "@/lib/options";
 import { Card, StatusBadge, dateLabel, fmt, timeAgo } from "@/components/ui";
 import { PageHeader, DefList } from "@/components/workspace/ui";
@@ -87,7 +88,7 @@ export default async function VolunteerProfile({ params }) {
                 ["Email", v.email ? <a key="e" href={`mailto:${v.email}`} className="inline-flex items-center gap-1 font-semibold text-brand-700"><Mail aria-hidden className="size-4" />{v.email}</a> : ""],
                 ["Best way to reach", labelOf(CONTACT_CHANNEL_LABELS, v.preferred_channel)],
                 ["Registered", `${dateLabel(v.created_at)} via ${CHANNEL[v.registration_channel] ?? v.registration_channel}`],
-                v.verified_at && ["Verified", `${dateLabel(v.verified_at)} · ${METHODS[v.verification_method] ?? ""}`],
+                v.verified_at && ["Verified", `${dateLabel(v.verified_at)} · ${METHODS[v.verification_method] ?? AREA_METHODS[v.verification_method] ?? ""}`],
                 v.status_reason && ["Note", v.status_reason],
               ]}
             />

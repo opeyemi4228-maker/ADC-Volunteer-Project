@@ -10,6 +10,8 @@ import { ZONES, areaName, stateList, statesInZone, stateTree, lgaOf } from "@/li
 import { EmptyState, Stat, fmt, pct } from "@/components/ui";
 import { PageHeader, Tabs, Pagination, withParams } from "@/components/workspace/ui";
 import DownloadVolunteers from "@/components/workspace/DownloadVolunteers";
+import AreaVerify from "@/components/workspace/AreaVerify";
+import { autoAreas } from "@/lib/area-verify";
 import DirectoryFilters from "./DirectoryFilters";
 import DirectoryTable from "./DirectoryTable";
 
@@ -56,6 +58,23 @@ export default async function VolunteersPage({ searchParams }) {
   const downloadMode = super_ ? "direct" : viewer.powers.includes("request_export") ? "request" : null;
   const described = describeFilters(filters, areaName);
   const scopeName = home?.type === "national" ? "Nigeria" : areaName(home?.code);
+  // "Verify a whole area": for coordinators who verify and hold a place
+  // (Super Admin, zone, state, LGA, ward), from their own area downwards.
+  const areaVerify = viewer.powers.includes("verify") && ["national", "zone", "state", "lga", "ward"].includes(home?.type)
+    ? {
+      states: home.type === "national" ? stateList.map((s) => ({ code: s.code, name: s.name })).sort((x, y) => x.name.localeCompare(y.name))
+        : home.type === "zone" ? statesInZone(home.code).map((c) => ({ code: c, name: areaName(c) })).sort((x, y) => x.name.localeCompare(y.name)) : [],
+      fixed: ["state", "lga", "ward"].includes(home.type)
+        ? {
+          state: home.code.slice(0, 3),
+          stateName: areaName(home.code.slice(0, 3)),
+          lga: home.code.length >= 7 ? home.code.slice(0, 7) : undefined,
+          ward: home.code.length >= 10 ? home.code.slice(0, 10) : undefined,
+        }
+        : {},
+      initialAuto: await autoAreas(viewer),
+    }
+    : null;
 
   const statusTabs = [
     { key: "", label: "All", count: sum.all },
@@ -92,6 +111,8 @@ export default async function VolunteersPage({ searchParams }) {
         <Stat label="No polling unit" value={fmt(sum.nopu)} tone={sum.nopu ? "warn" : undefined} sub={sum.nopu && !filters.nopu ? <Link className="link" href={withParams(BASE, query, { nopu: "1" })}>Show them</Link> : "Ward only"} />
         <Stat label="Women" value={pct(sum.female, sum.total)} sub={`${fmt(sum.female)} women, ${fmt(sum.male)} men`} />
       </div>
+
+      {areaVerify && <AreaVerify {...areaVerify} defaultOpen={filters.status === "pending"} />}
 
       <DirectoryFilters query={query} levels={locationLevels(home, filters.area ?? "")} />
 

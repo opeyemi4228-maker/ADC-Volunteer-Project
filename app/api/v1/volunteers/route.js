@@ -14,7 +14,7 @@ import { captchaDenied } from "@/lib/captcha";
 /**
  * POST /api/v1/volunteers: register a volunteer (Flow B, fast version).
  * No phone code: the number is typed in step 1 and must be unique. There is
- * no password: they sign in later with a one-time code sent to that number. The ward
+ * no password: they sign in later with that number and a 5-digit passcode. The ward
  * coordinator confirms it by calling before verifying, so the record starts
  * as "phone not confirmed". A photo of the person is required: they upload it
  * first (purpose "profile", at most 5 MB) and send its upload id here.

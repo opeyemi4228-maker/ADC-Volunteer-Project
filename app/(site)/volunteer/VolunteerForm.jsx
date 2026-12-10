@@ -102,7 +102,7 @@ function buildScreens(photo) {
           validate: (v) => (Object.keys(bankAccountProblems(v)).length ? "Check the bank details marked above." : null) },
       ] },
     { id: "agree", title: "Confirm and join",
-      help: "There's no password. To sign in later, enter the phone number you gave on this form and we'll text you a one-time code. Make sure that number is correct.",
+      help: "To sign in later, you'll enter the phone number you gave on this form. The first time, we'll text you a code, then you choose a 5-digit passcode. Make sure that number is correct.",
       items: [
         { path: "consent.accurate", kind: "check", label: "The information I have given is accurate.", validate: (v) => (!v ? "Please tick this box to finish." : null) },
         { path: "consent.data", kind: "check", label: (t) => <>{t("I agree to the campaign using this information to organise volunteers, as described in the")} <Link href="/privacy" target="_blank" className="link">{t("privacy notice")}</Link>.</>,
@@ -151,8 +151,8 @@ function Success({ done, photo }) {
         </div>
       ) : <CheckCircle2 aria-hidden className="mx-auto size-14 text-brand-500" />}
       <h2 className="mt-4 h-page">{t("Welcome, {name}", { name: done.firstName })}</h2>
-      <p className="mt-2 text-ink-muted">{t("Your registration is pending verification. We've sent your volunteer ID by SMS.")}</p>
-      {SIGN_IN_OPEN && <p className="mt-1 text-ink-muted">{t("Sign in any time with the phone number you registered with. We'll text you a one-time code to sign in. Your certificate appears there once you're verified.")}</p>}
+      <p className="mt-2 text-ink-muted">{done.verified ? t("You're a verified ADC volunteer. We've sent your volunteer ID by SMS.") : t("Your registration is pending verification. We've sent your volunteer ID by SMS.")}</p>
+      {SIGN_IN_OPEN && <p className="mt-1 text-ink-muted">{t("Sign in any time with the phone number you registered with. The first time, we'll text you a code and you'll choose a 5-digit passcode. Your certificate appears there once you're verified.")}</p>}
       <div className="mx-auto mt-8 max-w-sm rounded-xl bg-surface-alt p-4 text-left">
         <p className="text-[13px] font-semibold text-ink-muted">{t("Volunteer ID")}</p>
         <p className="font-mono text-lg font-bold">{done.publicId}</p>

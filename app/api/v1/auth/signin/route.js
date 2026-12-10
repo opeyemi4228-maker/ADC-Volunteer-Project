@@ -1,4 +1,4 @@
-import { one, all, scalar } from "@/lib/db";
+import { one, all, scalar, run, nowIso } from "@/lib/db";
 import { blind, verifyPassword } from "@/lib/crypto";
 import { requestOtp, verifyOtp, startUserSession, pendingUser, completeUserSession, clientIp } from "@/lib/auth";
 import { normalizePhone, normalizeEmail } from "@/lib/validate";
@@ -11,9 +11,10 @@ import { captchaDenied } from "@/lib/captcha";
  *
  *   POST { login, password }
  *     Member (volunteer-only) accounts are refused: members sign in with a code
- *     sent to their registered phone only (POST /api/v1/auth/member).
- *     Campaign coordinators, who can see other people's data, also confirm a code
- *     sent to their phone (spec §15): { codeSent: true }, then POST { code }.
+ *     and 5-digit passcode (POST /api/v1/auth/member).
+ *     Super Admin accounts are signed in with the password alone: { done: true }.
+ *     Other campaign coordinators, who can see other people's data, also confirm
+ *     a code sent to their phone (spec §15): { codeSent: true }, then POST { code }.
  *
  * Ten failed attempts from one IP in 15 minutes pauses sign-in from there.
  */
@@ -51,7 +52,15 @@ export async function POST(request) {
 
   const roles = (await all("SELECT role FROM role_assignments WHERE user_id = :u", { u: user.id })).map((r) => r.role);
   if (roles.length > 0 && roles.every((r) => r === "volunteer")) {
-    return fail(403, "Members sign in with a code sent to their phone, not a password.", { member: true });
+    return fail(403, "Volunteers sign in with their phone number and 5-digit passcode, not a password.", { member: true });
+  }
+
+  // The Super Admin signs in with the password alone, no code by text.
+  if (roles.some((r) => r === "super_admin" || r === "national_admin")) {
+    await startUserSession(user.id, { mfa: true });
+    await run("UPDATE users SET last_signin_at = :now WHERE id = :u", { u: user.id, now: nowIso() });
+    await audit({ id: user.id, name: user.name }, "signin", "user", user.id, { method: "password" }, ip);
+    return ok({ done: true });
   }
 
   const { open } = await import("@/lib/crypto");

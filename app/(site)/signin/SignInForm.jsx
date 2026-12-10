@@ -33,7 +33,7 @@ export default function SignInForm({ demo, initialLogin = "" }) {
       if (r.data.member) return setMember(true);
       return setError(r.error);
     }
-    // Campaign coordinators confirm a code sent to their phone.
+    // The Super Admin is in at once; other coordinators confirm a code sent to their phone.
     if (r.data.done) {
       router.push("/workspace");
       router.refresh();
@@ -62,7 +62,7 @@ export default function SignInForm({ demo, initialLogin = "" }) {
       <Card className="p-5 sm:p-8">
         {member && (
           <Alert tone="info" title={t("This is a volunteer account")} className="mb-5">
-            <p>{t("Volunteers don't use a password. Sign in with your phone number and a one-time code.")}</p>
+            <p>{t("Volunteers don't use a password. Sign in with your phone number and your 5-digit passcode.")}</p>
             <Link href={`/login${login.includes("@") ? "" : `?phone=${encodeURIComponent(login)}`}`} className="btn btn-primary mt-3 h-10 min-h-10 px-4 text-[14px]">
               {t("Continue to volunteer sign in")}
             </Link>

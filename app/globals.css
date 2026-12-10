@@ -222,6 +222,9 @@ body {
 .animate-fade-up { animation: fade-up 0.35s ease-out both; }
 @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 .animate-pulse-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
+/* A wrong passcode: the boxes shake once (not for anyone who prefers reduced motion). */
+@keyframes shake { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+@media (prefers-reduced-motion: no-preference) { .animate-shake { animation: shake 0.4s ease-in-out; } }
 
 /* ── Public-site motion ───────────────────────────────────────────────────
  * Sections ease in as they scroll into view. Pure CSS (scroll-driven

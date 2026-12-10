@@ -10,8 +10,9 @@ import MemberSignInForm from "./MemberSignInForm";
 export const metadata = { title: "Volunteer sign in" };
 
 /**
- * The front door for members (volunteers): no password. They enter the phone
- * number they registered with and the one-time code sent to it by SMS.
+ * The front door for members (volunteers): the phone number they registered
+ * with, then their 5-digit passcode. The first time (or after "Forgot
+ * passcode") a text code proves the phone and they choose a passcode.
  */
 export default async function VolunteerLogin({ searchParams }) {
   if (await getViewer()) redirect("/workspace");
@@ -24,7 +25,7 @@ export default async function VolunteerLogin({ searchParams }) {
     : null;
   return (
     <>
-      <PageIntro title={t("Volunteer sign in")} lead={t("Enter the phone number you registered with and we'll text you a one-time code. That code is your password: there's nothing else to remember.")} />
+      <PageIntro title={t("Volunteer sign in")} lead={t("Enter the phone number you registered with, then your 5-digit passcode. First time here? We'll text you a code so you can set one.")} />
       <div className="container-page space-y-6 [&>*]:max-w-lg">
         <MemberSignInForm demo={demo} initialPhone={String((await searchParams).phone ?? "").slice(0, 40)} />
         <p className="text-[15px] text-ink-muted">
